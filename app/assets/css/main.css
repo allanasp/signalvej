@@ -1,0 +1,89 @@
+/* Page basics. Grundtone owns the base styles and tokens */
+:root {
+  color-scheme: dark;
+  --sv-bg: var(--color-background, #0a0a09);
+  --sv-board: #10100e;
+  --sv-ink: var(--color-text, #f2ede0);
+  --sv-ink-2: var(--color-text-secondary, #c9c3b4);
+  --sv-ink-3: var(--color-text-tertiary, #9a9486);
+  --sv-line: var(--color-border-light, #24241f);
+  --sv-line-2: var(--color-border-medium, #3a3a33);
+  --sv-signal: var(--color-primary, #6b99ff);
+  --sv-patch: #e8c547;
+  --sv-warn: #e8893a;
+}
+
+body {
+  margin: 0;
+  background: var(--sv-bg);
+  color: var(--sv-ink);
+  font-family: 'Alata', system-ui, sans-serif;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Shared layout for the theory tabs */
+.theory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-xl);
+  align-items: start;
+  padding-top: var(--space-lg);
+}
+
+.theory-prose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--sv-ink-2);
+}
+
+.theory-prose p,
+.theory-prose ul {
+  margin: 0;
+}
+
+.theory-prose strong {
+  color: var(--sv-ink);
+  font-weight: 400;
+  font-family: 'Staatliches', sans-serif;
+  letter-spacing: 0.04em;
+  font-size: 1.1em;
+}
+
+.figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--sv-line);
+  background: var(--color-background-alt, #121210);
+}
+
+.caption {
+  font-family: 'Staatliches', sans-serif;
+  font-size: 0.9375rem;
+  letter-spacing: 0.1em;
+  color: var(--sv-ink-3);
+  text-transform: uppercase;
+}
+
+.readout {
+  font-family: 'Alata', system-ui, sans-serif;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  color: var(--sv-ink);
+}
