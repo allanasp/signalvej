@@ -4,15 +4,18 @@ import { PRESETS } from '~/data/presets'
 
 const emit = defineEmits<{ added: [id: string] }>()
 
+const { t } = useI18n()
+const text = useText()
 const { board, byId, preset, add, loadPreset } = useBoard()
 
 /* The catalog, grouped the way it is listed */
 const typeOptions = computed(() => {
   const groups: { label: string, options: { value: string, label: string }[] }[] = []
   for (const c of CATALOG) {
-    let g = groups.find(x => x.label === c.group)
-    if (!g) groups.push(g = { label: c.group, options: [] })
-    g.options.push({ value: c.type, label: c.name })
+    const label = text.groupName(c.group)
+    let g = groups.find(x => x.label === label)
+    if (!g) groups.push(g = { label, options: [] })
+    g.options.push({ value: c.type, label: text.catalogName(c) })
   }
   return groups
 })
@@ -23,19 +26,24 @@ const cable = ref('')
 const from = ref('')
 const msg = ref('')
 
-const WHERE = [
-  { value: 'into', label: 'Sæt den ind på et kabel', hint: 'I serie: hele signalet går igennem den' },
-  { value: 'copy', label: 'Send en kopi fra en enhed', hint: 'Parallelt: et nyt kabel tager en kopi' },
-  { value: 'free', label: 'Læg den løst på tavlen', hint: 'Forbind den selv bagefter' },
-]
+const WHERE = computed(() => [
+  { value: 'into', label: t('add.into'), hint: t('add.intoHint') },
+  { value: 'copy', label: t('add.copy'), hint: t('add.copyHint') },
+  { value: 'free', label: t('add.free'), hint: t('add.freeHint') },
+])
+
+function nameOf(id: string): string {
+  const n = byId.value.get(id)
+  return n ? text.unit(n).name : id
+}
 
 const cableOptions = computed(() => board.value.edges.map(e => ({
   value: e.id,
-  label: `${byId.value.get(e.from)?.name ?? e.from} → ${byId.value.get(e.to)?.name ?? e.to}`,
+  label: `${nameOf(e.from)} → ${nameOf(e.to)}`,
 })))
 const fromOptions = computed(() => board.value.nodes
   .filter(n => n.role !== 'sink')
-  .map(n => ({ value: n.id, label: n.name })))
+  .map(n => ({ value: n.id, label: text.unit(n).name })))
 
 const isSource = computed(() => CATALOG.find(c => c.type === type.value)?.role === 'source')
 
@@ -44,30 +52,34 @@ function doAdd() {
     ? {}
     : where.value === 'into' ? { into: cable.value } : { copyFrom: from.value }
   if (!isSource.value && where.value === 'into' && !cable.value) {
-    msg.value = 'Vælg det kabel, enheden skal sidde på.'
+    msg.value = t('add.needCable')
     return
   }
   if (!isSource.value && where.value === 'copy' && !from.value) {
-    msg.value = 'Vælg den enhed, kopien skal tages fra.'
+    msg.value = t('add.needUnit')
     return
   }
   const node = add(type.value, place)
   if (!node) return
-  msg.value = `${node.name} er sat på tavlen. Den er valgt, så du kan rette den i panelet.`
+  msg.value = t('add.added', { name: text.unit(node).name })
   cable.value = ''
   emit('added', node.id)
 }
 
 const presetId = ref(preset.value.id)
-const presetOptions = PRESETS.map(p => ({ value: p.id, label: p.name }))
-const presetText = computed(() => PRESETS.find(p => p.id === presetId.value)?.description ?? '')
+const presetOptions = computed(() => PRESETS.map(p => ({ value: p.id, label: text.presetName(p) })))
+const presetText = computed(() => {
+  const p = PRESETS.find(x => x.id === presetId.value)
+  return p ? text.presetDescription(p) : ''
+})
 
 function doPreset() {
   const p = PRESETS.find(x => x.id === presetId.value)
   if (!p) return
-  if (!window.confirm(`Indlæs "${p.name}"? Det, der står på tavlen nu, bliver erstattet.`)) return
+  const name = text.presetName(p)
+  if (!window.confirm(t('add.confirm', { name }))) return
   loadPreset(p.id)
-  msg.value = `"${p.name}" er indlæst.`
+  msg.value = t('add.loaded', { name })
   const first = board.value.nodes[0]
   if (first) emit('added', first.id)
 }
@@ -76,22 +88,22 @@ function doPreset() {
 <template>
   <div class="add">
     <fieldset class="group">
-      <legend>Tilføj enhed</legend>
-      <GTSelect v-model="type" :options="typeOptions" label="Enhed" />
+      <legend>{{ t('add.legend') }}</legend>
+      <GTSelect v-model="type" :options="typeOptions" :label="t('add.unit')" />
       <template v-if="!isSource">
-        <GTRadioGroup v-model="where" name="where" label="Hvor" :options="WHERE" />
-        <GTSelect v-if="where === 'into'" v-model="cable" :options="cableOptions" label="Kabel" placeholder="Vælg kabel" />
-        <GTSelect v-if="where === 'copy'" v-model="from" :options="fromOptions" label="Kopi fra" placeholder="Vælg enhed" />
+        <GTRadioGroup v-model="where" name="where" :label="t('add.where')" :options="WHERE" />
+        <GTSelect v-if="where === 'into'" v-model="cable" :options="cableOptions" :label="t('add.cable')" :placeholder="t('add.chooseCable')" />
+        <GTSelect v-if="where === 'copy'" v-model="from" :options="fromOptions" :label="t('add.copyFrom')" :placeholder="t('add.chooseUnit')" />
       </template>
-      <p v-else class="hint">En kilde starter et signal. Den lægges løst på tavlen, og du forbinder den selv.</p>
-      <GTButton variant="primary" @click="doAdd">Tilføj</GTButton>
+      <p v-else class="hint">{{ t('add.sourceHint') }}</p>
+      <GTButton variant="primary" @click="doAdd">{{ t('add.add') }}</GTButton>
     </fieldset>
 
     <fieldset class="group">
-      <legend>Preset</legend>
-      <GTSelect v-model="presetId" :options="presetOptions" label="Opstilling" :help-text="presetText" />
-      <GTButton variant="outlined" @click="doPreset">Indlæs</GTButton>
-      <p class="hint">Tavlen gemmes i din browser, så den står der, når du kommer tilbage.</p>
+      <legend>{{ t('add.preset') }}</legend>
+      <GTSelect v-model="presetId" :options="presetOptions" :label="t('add.setup')" :help-text="presetText" />
+      <GTButton variant="outlined" @click="doPreset">{{ t('add.load') }}</GTButton>
+      <p class="hint">{{ t('add.saved') }}</p>
     </fieldset>
 
     <p class="sr-only" aria-live="polite">{{ msg }}</p>

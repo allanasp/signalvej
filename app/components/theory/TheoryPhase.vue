@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const SPEED_OF_SOUND = 343 /* m/s at room temperature */
 
+const { t, locale } = useI18n()
+const numLocale = computed(() => locale.value === 'da' ? 'da-DK' : 'en-GB')
+
 const extraCm = ref(0)
 const flipped = ref(false)
 const freq = ref<string>('500')
@@ -17,7 +20,7 @@ const phase = computed(() => {
   return ((p % 360) + 360) % 360
 })
 const sumAmp = computed(() => Math.abs(2 * Math.cos((phase.value * Math.PI / 180) / 2)))
-const sumDb = computed(() => sumAmp.value < 0.01 ? '−∞' : (20 * Math.log10(sumAmp.value / 2)).toLocaleString('da-DK', { maximumFractionDigits: 1 }))
+const sumDb = computed(() => sumAmp.value < 0.01 ? '−∞' : (20 * Math.log10(sumAmp.value / 2)).toLocaleString(numLocale.value, { maximumFractionDigits: 1 }))
 
 const W = 520
 function wave(amp: number, shiftDeg: number, y0: number): string {
@@ -36,37 +39,41 @@ const m2 = computed(() => wave(14, phase.value, 105))
 const sum = computed(() => wave(14 * sumAmp.value, phase.value / 2, 185))
 
 const result = computed(() => {
-  if (sumAmp.value < 0.3) return 'De to mikrofoner udligner næsten hinanden ved denne frekvens. Lyden bliver tynd eller forsvinder.'
-  if (sumAmp.value > 1.8) return 'De to mikrofoner er i fase ved denne frekvens og lægges sammen.'
-  return 'Delvis udligning. Nogle frekvenser forstærkes, andre dæmpes. Det kaldes kamfilter.'
+  if (sumAmp.value < 0.3) return t('theory.phase.result.cancel')
+  if (sumAmp.value > 1.8) return t('theory.phase.result.inPhase')
+  return t('theory.phase.result.partial')
 })
 </script>
 
 <template>
   <div class="theory-grid">
     <div class="theory-prose">
-      <p><strong>Polaritet</strong> er en øjeblikkelig vending af signalet: plus bliver minus. Knappen (Ø) sidder øverst på de fleste kanalstrips.</p>
-      <p><strong>Fase</strong> handler om tid. Står to mikrofoner i forskellig afstand til kilden, kommer lyden frem på forskellige tidspunkter, og bølgerne er forskudt i forhold til hinanden.</p>
-      <p>Når to forskudte signaler lægges sammen, kan nogle frekvenser forstærkes og andre udlignes. Polaritetsknappen kan hjælpe, fx med en mikrofon over og under en lilletromme, der ellers peger hver sin vej.</p>
-      <p>Lyd bevæger sig cirka 343 meter i sekundet. 1 meter ekstra afstand giver omkring 3 millisekunders forsinkelse.</p>
+      <i18n-t keypath="theory.phase.p1" tag="p">
+        <template #term><strong>{{ t('theory.phase.p1Term') }}</strong></template>
+      </i18n-t>
+      <i18n-t keypath="theory.phase.p2" tag="p">
+        <template #term><strong>{{ t('theory.phase.p2Term') }}</strong></template>
+      </i18n-t>
+      <p>{{ t('theory.phase.p3') }}</p>
+      <p>{{ t('theory.phase.p4') }}</p>
     </div>
     <figure class="figure">
-      <figcaption class="caption">Øvelse: to mikrofoner på samme kilde</figcaption>
-      <GTSlider v-model="extraCm" :min="0" :max="100" :step="1" label="Mic 2 længere væk (cm)" show-value />
-      <GTToggle v-model="flipped" label="Vend polariteten på mic 2" />
-      <GTRadioGroup v-model="freq" name="phase-freq" label="Frekvens" :options="FREQS" />
-      <svg :viewBox="`0 0 ${W} 225`" role="img" :aria-label="`Summen er ${sumDb} dB i forhold til to signaler i fase. ${result}`">
-        <text x="0" y="14" class="lbl">MIC 1</text>
+      <figcaption class="caption">{{ t('theory.phase.caption') }}</figcaption>
+      <GTSlider v-model="extraCm" :min="0" :max="100" :step="1" :label="t('theory.phase.distanceLabel')" show-value />
+      <GTToggle v-model="flipped" :label="t('theory.phase.flipLabel')" />
+      <GTRadioGroup v-model="freq" name="phase-freq" :label="t('theory.phase.freqLabel')" :options="FREQS" />
+      <svg :viewBox="`0 0 ${W} 225`" role="img" :aria-label="t('theory.phase.aria', { db: sumDb, result })">
+        <text x="0" y="14" class="lbl">{{ t('theory.phase.mic1') }}</text>
         <path :d="m1" class="w" />
-        <text x="0" y="79" class="lbl">MIC 2{{ flipped ? ', POLARITET VENDT' : '' }}</text>
+        <text x="0" y="79" class="lbl">{{ t('theory.phase.mic2') }}{{ flipped ? t('theory.phase.flipped') : '' }}</text>
         <path :d="m2" class="w w--2" />
-        <text x="0" y="152" class="lbl">SUM I BUSSEN</text>
+        <text x="0" y="152" class="lbl">{{ t('theory.phase.sumLabel') }}</text>
         <path :d="sum" class="w w--sum" />
       </svg>
       <div class="readouts" aria-live="polite">
-        <div><span class="k">Forsinkelse</span><span class="readout">{{ delayMs.toLocaleString('da-DK', { maximumFractionDigits: 2 }) }} ms</span></div>
-        <div><span class="k">Faseforskel</span><span class="readout">{{ Math.round(phase) }}°</span></div>
-        <div><span class="k">Sum</span><span class="readout">{{ sumDb }} dB</span></div>
+        <div><span class="k">{{ t('theory.phase.delay') }}</span><span class="readout">{{ t('theory.phase.ms', { v: delayMs.toLocaleString(numLocale, { maximumFractionDigits: 2 }) }) }}</span></div>
+        <div><span class="k">{{ t('theory.phase.phaseDiff') }}</span><span class="readout">{{ t('theory.phase.deg', { v: Math.round(phase) }) }}</span></div>
+        <div><span class="k">{{ t('theory.phase.sum') }}</span><span class="readout">{{ t('theory.phase.db', { v: sumDb }) }}</span></div>
       </div>
       <p class="result">{{ result }}</p>
     </figure>

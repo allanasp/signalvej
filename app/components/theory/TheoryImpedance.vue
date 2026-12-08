@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /* Plain voltage divider: how much of the source voltage reaches the input */
-const SOURCES = [
-  { value: '200', label: 'Mikrofon, 200 Ω (eksempel)' },
-  { value: '100', label: 'Line-udgang, 100 Ω (eksempel)' },
-]
+const { t, locale } = useI18n()
+const numLocale = computed(() => locale.value === 'da' ? 'da-DK' : 'en-GB')
+
+const SOURCES = computed(() => ['200', '100'].map(value => ({ value, label: t(`theory.impedance.sources.${value}`) })))
 const zOut = ref<string>('200')
 /* The slider moves in powers of ten, so it spans 10 Ω to 1 MΩ */
 const exp = ref(3.3)
@@ -13,33 +13,35 @@ const share = computed(() => zIn.value / (zIn.value + Number(zOut.value)))
 const ratio = computed(() => zIn.value / Number(zOut.value))
 
 function ohm(v: number): string {
-  if (v >= 1e6) return `${(v / 1e6).toLocaleString('da-DK', { maximumFractionDigits: 1 })} MΩ`
-  if (v >= 1e3) return `${(v / 1e3).toLocaleString('da-DK', { maximumFractionDigits: 1 })} kΩ`
+  if (v >= 1e6) return `${(v / 1e6).toLocaleString(numLocale.value, { maximumFractionDigits: 1 })} MΩ`
+  if (v >= 1e3) return `${(v / 1e3).toLocaleString(numLocale.value, { maximumFractionDigits: 1 })} kΩ`
   return `${Math.round(v)} Ω`
 }
-const pct = computed(() => `${(share.value * 100).toLocaleString('da-DK', { maximumFractionDigits: 0 })} %`)
-const verdict = computed(() => ratio.value >= 10
-  ? 'Indgangen er mindst ti gange udgangen. Næsten hele spændingen når frem.'
-  : 'Indgangen er under ti gange udgangen. En mærkbar del af spændingen går tabt.')
+const pct = computed(() => t('theory.impedance.percent', { v: (share.value * 100).toLocaleString(numLocale.value, { maximumFractionDigits: 0 }) }))
+const verdict = computed(() => t(ratio.value >= 10 ? 'theory.impedance.good' : 'theory.impedance.bad'))
 </script>
 
 <template>
   <div class="theory-grid">
     <div class="theory-prose">
-      <p><strong>Impedans</strong> er vekselstrømsmodstand, målt i ohm (Ω).</p>
-      <p>I lydudstyr vil man have så meget af spændingen frem som muligt. Derfor skal modtagerens indgangsimpedans være meget højere end afsenderens udgangsimpedans. Tommelfingerreglen er mindst ti gange. Det kaldes bridging eller spændingstilpasning.</p>
-      <p>Udgangen og indgangen virker som en spændingsdeler: andelen, der når frem, er Z<sub>ind</sub> / (Z<sub>ind</sub> + Z<sub>ud</sub>).</p>
-      <p><strong>Passive pickupper</strong> har høj udgangsimpedans. Møder de en for lav indgang, mister de både niveau og diskant. Derfor bruger man en Hi-Z-indgang eller en DI-boks.</p>
-      <p>Regnestykket her ser bort fra, at impedans ændrer sig med frekvensen. Det er netop det, der koster diskant på guitaren.</p>
+      <i18n-t keypath="theory.impedance.p1" tag="p">
+        <template #term><strong>{{ t('theory.impedance.p1Term') }}</strong></template>
+      </i18n-t>
+      <p>{{ t('theory.impedance.p2') }}</p>
+      <p>{{ t('theory.impedance.p3') }} Z<sub>{{ t('theory.impedance.subIn') }}</sub> / (Z<sub>{{ t('theory.impedance.subIn') }}</sub> + Z<sub>{{ t('theory.impedance.subOut') }}</sub>).</p>
+      <i18n-t keypath="theory.impedance.p4" tag="p">
+        <template #term><strong>{{ t('theory.impedance.p4Term') }}</strong></template>
+      </i18n-t>
+      <p>{{ t('theory.impedance.p5') }}</p>
     </div>
     <figure class="figure">
-      <figcaption class="caption">Øvelse: skru på indgangsimpedansen</figcaption>
-      <GTRadioGroup v-model="zOut" name="z-out" label="Afsender" :options="SOURCES" />
-      <GTSlider v-model="exp" :min="1" :max="6" :step="0.1" label="Indgangsimpedans (10 Ω til 1 MΩ)" />
+      <figcaption class="caption">{{ t('theory.impedance.caption') }}</figcaption>
+      <GTRadioGroup v-model="zOut" name="z-out" :label="t('theory.impedance.senderLabel')" :options="SOURCES" />
+      <GTSlider v-model="exp" :min="1" :max="6" :step="0.1" :label="t('theory.impedance.sliderLabel')" />
       <div class="readouts" aria-live="polite">
-        <div><span class="k">Z ud</span><span class="readout">{{ ohm(Number(zOut)) }}</span></div>
-        <div><span class="k">Z ind</span><span class="readout">{{ ohm(zIn) }}</span></div>
-        <div><span class="k">Når frem</span><span class="readout">{{ pct }}</span></div>
+        <div><span class="k">{{ t('theory.impedance.zOut') }}</span><span class="readout">{{ ohm(Number(zOut)) }}</span></div>
+        <div><span class="k">{{ t('theory.impedance.zIn') }}</span><span class="readout">{{ ohm(zIn) }}</span></div>
+        <div><span class="k">{{ t('theory.impedance.reaches') }}</span><span class="readout">{{ pct }}</span></div>
       </div>
       <div class="bar" aria-hidden="true"><span class="fill" :style="{ width: `${share * 100}%` }" /><span class="ten" /></div>
       <p class="result">{{ verdict }}</p>

@@ -4,15 +4,18 @@ import { gsap } from 'gsap'
 const reduced = useReducedMotion()
 
 type Mode = 'insert' | 'aux' | 'direct'
-const MODES = [
-  { value: 'insert', label: 'Insert (serie)', hint: 'Ud og ind samme sted. Hele signalet går igennem.' },
-  { value: 'aux', label: 'Aux send og return (parallel)', hint: 'En kopi til en effekt, der blandes ind igen.' },
-  { value: 'direct', label: 'Direct out (parallel)', hint: 'En kopi af én kanal ud til en optager.' },
-]
+const { t } = useI18n()
+
+const MODE_IDS: Mode[] = ['insert', 'aux', 'direct']
+const MODES = computed(() => MODE_IDS.map(value => ({
+  value,
+  label: t(`theory.series.modes.${value}.label`),
+  hint: t(`theory.series.modes.${value}.hint`),
+})))
 const mode = ref<string>('insert')
 const off = ref(false)
 
-const box = computed(() => ({ insert: 'KOMPRESSOR', aux: 'RUMKLANG', direct: 'OPTAGER' })[mode.value as Mode])
+const box = computed(() => t(`theory.series.box.${mode.value}`))
 
 /* Which lines carry signal with the current choice */
 const live = computed(() => {
@@ -28,15 +31,7 @@ const live = computed(() => {
 
 const result = computed(() => {
   const m = mode.value as Mode
-  if (m === 'insert') return off.value
-    ? 'Insertet er en seriekobling. Når kompressoren er slukket, kommer der intet tilbage, og resten af kanalen er tavs.'
-    : 'Hele signalet går ud gennem kompressoren og tilbage i kanalen.'
-  if (m === 'aux') return off.value
-    ? 'Det tørre signal fortsætter. Kun efterklangen forsvinder, fordi den kom fra en kopi.'
-    : 'Det tørre signal går lige igennem. En kopi går til rumklangen, og efterklangen lægges oveni i bussen.'
-  return off.value
-    ? 'Pulten mærker intet. Direct out tager kun en kopi, så mixet er uændret.'
-    : 'En kopi af kanalen går ud til optageren, uden at afbryde signalet i pulten.'
+  return t(`theory.series.result.${m}${off.value ? 'Off' : 'On'}`)
 })
 
 const svg = ref<SVGSVGElement | null>(null)
@@ -56,18 +51,27 @@ onBeforeUnmount(() => tween?.kill())
 <template>
   <div class="theory-grid">
     <div class="theory-prose">
-      <p><strong>Serie</strong>: hele signalet løber gennem ét led efter det andet. Ændrer eller muter du et tidligt led, påvirker det alt bagefter. Gain, HPF, EQ og insertet sidder i serie.</p>
-      <p><strong>Parallel</strong>: signalet deles i kopier, der løber hver sin vej og måske blandes sammen igen. Aux sends, direct out og parallel kompression er parallelle veje.</p>
-      <p>En <strong>bus</strong> er stedet, hvor parallelle veje lægges sammen. På stereobussen mødes kanalens tørre signal og efterklangen fra returen.</p>
-      <p>En <strong>subgruppe</strong> er en bus, der samler fx alle trommer. En <strong>DCA</strong> flytter ikke lyd, den styrer kun faderne på en gruppe kanaler.</p>
+      <i18n-t keypath="theory.series.p1" tag="p">
+        <template #term><strong>{{ t('theory.series.p1Term') }}</strong></template>
+      </i18n-t>
+      <i18n-t keypath="theory.series.p2" tag="p">
+        <template #term><strong>{{ t('theory.series.p2Term') }}</strong></template>
+      </i18n-t>
+      <i18n-t keypath="theory.series.p3" tag="p">
+        <template #term><strong>{{ t('theory.series.p3Term') }}</strong></template>
+      </i18n-t>
+      <i18n-t keypath="theory.series.p4" tag="p">
+        <template #subgroup><strong>{{ t('theory.series.subgroupTerm') }}</strong></template>
+        <template #dca><strong>{{ t('theory.series.dcaTerm') }}</strong></template>
+      </i18n-t>
     </div>
     <figure class="figure">
-      <figcaption class="caption">Øvelse: tre måder at tage signalet ud</figcaption>
-      <GTRadioGroup v-model="mode" name="series-mode" label="Forbindelse" :options="MODES" />
-      <GTToggle v-model="off" :label="mode === 'direct' ? 'Træk kablet ud af optageren' : 'Sluk effekten'" />
+      <figcaption class="caption">{{ t('theory.series.caption') }}</figcaption>
+      <GTRadioGroup v-model="mode" name="series-mode" :label="t('theory.series.modeLabel')" :options="MODES" />
+      <GTToggle v-model="off" :label="mode === 'direct' ? t('theory.series.unplug') : t('theory.series.switchOff')" />
       <svg ref="svg" viewBox="0 0 520 210" role="img" :aria-label="result">
-        <text x="20" y="40" class="lbl">KANAL IND</text>
-        <text x="500" y="40" class="lbl" text-anchor="end">{{ mode === 'aux' ? 'BUS' : 'VIDERE I KANALEN' }}</text>
+        <text x="20" y="40" class="lbl">{{ t('theory.series.channelIn') }}</text>
+        <text x="500" y="40" class="lbl" text-anchor="end">{{ mode === 'aux' ? t('theory.series.bus') : t('theory.series.onward') }}</text>
         <path d="M20,60 H200" :class="['ln', { on: live.in }]" />
         <path d="M200,60 H320" :class="['ln', { on: live.through, gone: !live.through }]" />
         <path d="M320,60 H500" :class="['ln', { on: live.out }]" />
@@ -76,8 +80,8 @@ onBeforeUnmount(() => tween?.kill())
         <circle v-if="mode === 'aux'" cx="420" cy="60" r="6" class="sum" />
         <rect x="210" y="140" width="100" height="50" :class="['bx', { dead: off }]" />
         <text x="260" y="170" class="lbl" text-anchor="middle">{{ box }}</text>
-        <text v-if="off" x="260" y="205" class="lbl lbl--off" text-anchor="middle">{{ mode === 'direct' ? 'FRAKOBLET' : 'SLUKKET' }}</text>
-        <text x="200" y="48" class="tap" text-anchor="middle">{{ mode === 'insert' ? 'BRUDT' : 'KOPI' }}</text>
+        <text v-if="off" x="260" y="205" class="lbl lbl--off" text-anchor="middle">{{ mode === 'direct' ? t('theory.series.disconnected') : t('theory.series.off') }}</text>
+        <text x="200" y="48" class="tap" text-anchor="middle">{{ mode === 'insert' ? t('theory.series.broken') : t('theory.series.copy') }}</text>
       </svg>
       <p class="result" aria-live="polite">{{ result }}</p>
     </figure>

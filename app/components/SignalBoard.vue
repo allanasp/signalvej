@@ -7,7 +7,7 @@ import type { Board, BoardNode, Level, RigState, ViewMode } from '~/types/signal
 import type { Flow, Leg } from '~/data/engine'
 import { atHome, boardHeight, edgePath, insOf, outsOf, usesHandPath } from '~/data/engine'
 import { BAY, presetById } from '~/data/presets'
-import { LEVEL_NAME, VIEW, gainState } from '~/data/rig'
+import { VIEW, gainState } from '~/data/rig'
 
 const props = defineProps<{
   board: Board
@@ -23,6 +23,9 @@ const emit = defineEmits<{
   select: [id: string]
   move: [id: string, x: number, y: number]
 }>()
+
+const { t } = useI18n()
+const text = useText()
 
 const byId = computed(() => new Map(props.board.nodes.map(n => [n.id, n])))
 const decor = computed(() => presetById(props.board.preset))
@@ -75,34 +78,46 @@ function inView(groups: string[]): boolean {
 
 /* ---------- Text on the units ---------- */
 
-const SHORT_LEVEL: Record<Level, string> = { mic: 'MIC', inst: 'INSTR', line: 'LINE', speaker: 'HØJTT', sound: 'LYD' }
+function short(l: Level): string {
+  return t(`board.short.${l}`)
+}
 
 function levelLine(n: BoardNode): string {
   if (n.role === 'passive' && !n.levelIn) {
     const got = props.flow.incoming.get(n.id)
-    return got ? SHORT_LEVEL[got] : 'PASSIV'
+    return got ? short(got) : t('board.status.passive')
   }
-  const a = n.levelIn ? SHORT_LEVEL[n.levelIn] : ''
-  const b = n.levelOut ? SHORT_LEVEL[n.levelOut] : ''
+  const a = n.levelIn ? short(n.levelIn) : ''
+  const b = n.levelOut ? short(n.levelOut) : ''
   if (!a) return b
   if (!b) return a
   return a === b ? a : `${a} → ${b}`
 }
 
-function statusText(n: BoardNode): string {
+type State = 'off' | 'muted' | 'level' | 'gain' | 'live' | 'silent'
+
+function stateOf(n: BoardNode): State {
   const stop = props.flow.stops.get(n.id)
-  if (stop === 'slukket') return 'SLUKKET'
-  if (stop === 'muted') return 'MUTED'
-  if (props.flow.warnings.has(n.id)) return 'NIVEAU!'
-  if (n.id === 'in' && props.flow.live.has('in')) return `GAIN ${gain.value.toUpperCase()}`
-  return props.flow.live.has(n.id) ? 'SIGNAL' : 'TAVS'
+  if (stop === 'slukket') return 'off'
+  if (stop === 'muted') return 'muted'
+  if (props.flow.warnings.has(n.id)) return 'level'
+  if (n.id === 'in' && props.flow.live.has('in')) return 'gain'
+  return props.flow.live.has(n.id) ? 'live' : 'silent'
+}
+
+function statusText(n: BoardNode): string {
+  const s = stateOf(n)
+  if (s === 'gain') return t('board.status.gain', { state: t(`board.gain.${gain.value}`) })
+  return t(`board.status.${s === 'live' ? 'signal' : s}`)
 }
 
 function ariaLabel(n: BoardNode): string {
-  const lvl = [n.levelIn && `ind: ${LEVEL_NAME[n.levelIn]}`, n.levelOut && `ud: ${LEVEL_NAME[n.levelOut]}`].filter(Boolean).join(', ')
-  const s = statusText(n)
-  const state = s === 'TAVS' ? 'tavs' : s === 'MUTED' ? 'muted' : s === 'SLUKKET' ? 'slukket' : s === 'NIVEAU!' ? 'forkert niveau' : 'har signal'
-  return `${n.name}, ${state}. ${lvl}. Vis forklaring. Piletaster flytter enheden.`
+  const levels = [
+    n.levelIn && t('board.in', { level: text.levelName(n.levelIn) }),
+    n.levelOut && t('board.out', { level: text.levelName(n.levelOut) }),
+  ].filter(Boolean).join(', ')
+  const s = stateOf(n)
+  return t('board.unitAria', { name: text.unit(n).name, state: t(`board.state.${s === 'gain' ? 'live' : s}`), levels })
 }
 
 function screws(n: BoardNode) {
@@ -412,7 +427,7 @@ watch(() => props.selected, (id) => {
     class="board"
     :viewBox="`0 0 ${VIEW.w} ${height}`"
     role="group"
-    aria-label="Signalvejen. Hver enhed kan vælges for en forklaring og flyttes med piletasterne."
+    :aria-label="t('board.aria')"
     @pointermove="onMove"
     @pointerup="onUp"
     @pointercancel="onUp"
@@ -441,9 +456,9 @@ watch(() => props.selected, (id) => {
 
     <!-- Bands from the preset -->
     <g aria-hidden="true">
-      <text v-for="b in decor.bands" :key="b.label" class="band" :x="44" :y="b.y + 14">{{ b.label.toUpperCase() }}</text>
+      <text v-for="b in decor.bands" :key="b.label" class="band" :x="44" :y="b.y + 14">{{ text.band(b.label).toUpperCase() }}</text>
       <rect v-for="(s, i) in decor.strips" :key="i" :x="s.x" :y="s.y" :width="s.w" :height="s.h" class="strip" />
-      <text v-if="!board.nodes.length" class="empty" :x="VIEW.w / 2" :y="height / 2">TAVLEN ER TOM. TILFØJ EN KILDE FOR AT STARTE.</text>
+      <text v-if="!board.nodes.length" class="empty" :x="VIEW.w / 2" :y="height / 2">{{ t('board.empty') }}</text>
     </g>
 
     <!-- Cables and traces -->
@@ -458,8 +473,8 @@ watch(() => props.selected, (id) => {
         <path v-if="e.kind === 'cable'" :d="e.path" class="seg-jacket" />
         <path :d="e.path" :class="e.kind === 'cable' ? 'seg-core' : 'seg-trace'" />
         <g v-if="e.tag && e.hand" class="tag">
-          <rect :x="e.tag.x - 24" :y="e.tag.y - 11" width="48" height="20" />
-          <text :x="e.tag.x" :y="e.tag.y + 5">{{ e.tag.text }}</text>
+          <rect :x="e.tag.x - 30" :y="e.tag.y - 11" width="60" height="20" />
+          <text :x="e.tag.x" :y="e.tag.y + 5">{{ t(`board.tag.${e.tag.text}`) }}</text>
         </g>
         <g v-if="e.tap && e.hand" class="tap">
           <circle :cx="e.tap.x" :cy="e.tap.y" r="7" />
@@ -533,11 +548,11 @@ watch(() => props.selected, (id) => {
           <circle class="jack" :cx="j.x" :cy="j.y" r="9" />
           <circle class="jack-hole" :cx="j.x" :cy="j.y" r="3.5" />
         </g>
-        <text class="bay-mode" x="232" y="196" text-anchor="end">{{ rig.normal === 'half' ? 'HALF-NORMALLED' : 'FULDT NORMALLED' }}</text>
+        <text class="bay-mode" x="232" y="196" text-anchor="end">{{ rig.normal === 'half' ? t('board.bay.half') : t('board.bay.full') }}</text>
         <g v-if="flow.normalBroken" class="broken">
           <line x1="65" y1="94" x2="85" y2="106" />
           <line x1="85" y1="94" x2="65" y2="106" />
-          <text x="36" y="103">BRUDT</text>
+          <text x="36" y="103">{{ t('board.bay.broken') }}</text>
         </g>
         <g :ref="setPatch" class="patch">
           <path class="seg-jacket" :d="BAY.cord" />

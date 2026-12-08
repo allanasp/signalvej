@@ -3,7 +3,6 @@ import { gsap } from 'gsap'
 import type { BoardNode, TheoryId } from '~/types/signalvej'
 import type { Flow } from '~/data/engine'
 import { insOf, outsOf } from '~/data/engine'
-import { LEVEL_NAME, THEORY_NAME } from '~/data/rig'
 
 const props = defineProps<{
   node: BoardNode
@@ -18,7 +17,11 @@ const emit = defineEmits<{
   select: [id: string]
 }>()
 
+const { t } = useI18n()
+const text = useText()
 const { board, byId, connect, removeEdge, removeNode } = useBoard()
+
+const info = computed(() => text.unit(props.node))
 
 const stepIndex = computed(() => props.steps.indexOf(props.node.id))
 const live = computed(() => props.flow.live.has(props.node.id))
@@ -34,8 +37,8 @@ watch(() => props.node.id, () => {
   gsap.fromTo(body.value, { opacity: 0, x: 12 }, { opacity: 1, x: 0, duration: 0.35, ease: 'power2.out' })
 })
 
-function isMissing(text: string): boolean {
-  return text.startsWith('[MANGLER]')
+function isMissing(line: string): boolean {
+  return line.startsWith('[MANGLER]') || line.startsWith('[MISSING]')
 }
 
 /* A live reference to the node in the board, so edits are saved */
@@ -57,18 +60,19 @@ const auxMode = computed({
   get: () => props.node.aux ?? 'post',
   set: (v: string) => { if (target.value) target.value.aux = v === 'pre' ? 'pre' : 'post' },
 })
-const AUX_OPTIONS = [
-  { value: 'pre', label: 'Pre-fader', hint: 'Kopien følger ikke faderen' },
-  { value: 'post', label: 'Post-fader', hint: 'Kopien følger faderen' },
-]
+const AUX_OPTIONS = computed(() => [
+  { value: 'pre', label: t('panel.pre'), hint: t('panel.preHint') },
+  { value: 'post', label: t('panel.post'), hint: t('panel.postHint') },
+])
 
 function nameOf(id: string): string {
-  return byId.value.get(id)?.name ?? id
+  const n = byId.value.get(id)
+  return n ? text.unit(n).name : id
 }
 function portLabel(nodeId: string, port?: string): string {
   const n = byId.value.get(nodeId)
-  const p = n ? outsOf(n).find(q => q.id === port) : undefined
-  return p?.label ? ` (${p.label.toLowerCase()})` : ''
+  if (!n || outsOf(n).length < 2 || !port) return ''
+  return ` (${t(`panel.port.${port}`)})`
 }
 
 const outgoing = computed(() => board.value.edges.filter(e => e.from === props.node.id))
@@ -80,8 +84,8 @@ const connectPort = ref('')
 const outPorts = computed(() => outsOf(props.node))
 const targets = computed(() => board.value.nodes
   .filter(n => n.id !== props.node.id && insOf(n).length > 0)
-  .map(n => ({ value: n.id, label: n.name })))
-const portOptions = computed(() => outPorts.value.map(p => ({ value: p.id, label: p.label ?? p.id })))
+  .map(n => ({ value: n.id, label: text.unit(n).name })))
+const portOptions = computed(() => outPorts.value.map(p => ({ value: p.id, label: t(`panel.port.${p.id}`) })))
 const connectMsg = ref('')
 
 watch(() => props.node.id, () => {
@@ -92,19 +96,19 @@ watch(() => props.node.id, () => {
 
 function doConnect() {
   if (!connectTo.value) {
-    connectMsg.value = 'Vælg først, hvor kablet skal hen.'
+    connectMsg.value = t('panel.pickFirst')
     return
   }
   const e = connect(props.node.id, connectTo.value, connectPort.value || undefined)
-  connectMsg.value = e ? `Kabel lagt fra ${props.node.name} til ${nameOf(connectTo.value)}.` : 'Det kabel findes allerede.'
+  connectMsg.value = e ? t('panel.laid', { from: info.value.name, to: nameOf(connectTo.value) }) : t('panel.exists')
   connectTo.value = ''
 }
 
 function doRemoveNode() {
-  const name = props.node.name
+  const name = info.value.name
   const next = props.steps.find(id => id !== props.node.id)
   removeNode(props.node.id)
-  connectMsg.value = `${name} er fjernet.`
+  connectMsg.value = t('panel.removed', { name })
   if (next) emit('select', next)
 }
 </script>
@@ -112,92 +116,92 @@ function doRemoveNode() {
 <template>
   <section class="panel" aria-labelledby="panel-title">
     <p class="kicker">
-      <span v-if="stepIndex >= 0">Trin {{ stepIndex + 1 }} af {{ steps.length }}</span>
+      <span v-if="stepIndex >= 0">{{ t('panel.step', { n: stepIndex + 1, total: steps.length }) }}</span>
       <span aria-hidden="true">·</span>
-      <span>{{ flow.stops.get(node.id) === 'slukket' ? 'Slukket' : live ? 'Har signal' : 'Tavs lige nu' }}</span>
+      <span>{{ flow.stops.get(node.id) === 'slukket' ? t('panel.off') : live ? t('panel.live') : t('panel.silent') }}</span>
     </p>
 
     <div ref="body" class="body">
-      <h2 id="panel-title" class="title">{{ node.name }}</h2>
+      <h2 id="panel-title" class="title">{{ info.name }}</h2>
 
       <dl class="levels">
         <div>
-          <dt>Før</dt>
-          <dd>{{ node.levelIn ? LEVEL_NAME[node.levelIn] : (incoming ? LEVEL_NAME[incoming] : 'Ingen') }}</dd>
+          <dt>{{ t('panel.before') }}</dt>
+          <dd>{{ node.levelIn ? text.levelName(node.levelIn) : (incoming ? text.levelName(incoming) : t('panel.none')) }}</dd>
         </div>
         <div aria-hidden="true" class="arrow">→</div>
         <div>
-          <dt>Efter</dt>
-          <dd>{{ node.levelOut ? LEVEL_NAME[node.levelOut] : (incoming ? LEVEL_NAME[incoming] : 'Ingen') }}</dd>
+          <dt>{{ t('panel.after') }}</dt>
+          <dd>{{ node.levelOut ? text.levelName(node.levelOut) : (incoming ? text.levelName(incoming) : t('panel.none')) }}</dd>
         </div>
       </dl>
 
       <p v-if="warning" class="warning" role="status">
-        <strong>Niveauet passer ikke.</strong>
-        <span v-if="incoming"> Der kommer {{ LEVEL_NAME[incoming].toLowerCase() }} ind.</span>
-        {{ warning }}
+        <strong>{{ t('panel.warnTitle') }}</strong>
+        <span v-if="incoming"> {{ t('panel.incoming', { level: text.en.value ? text.levelName(incoming) : text.levelName(incoming).toLowerCase() }) }}</span>
+        {{ text.warning(warning) }}
       </p>
 
-      <p class="summary">{{ node.summary }}</p>
+      <p class="summary">{{ info.summary }}</p>
 
-      <ul v-if="node.points.length" class="points">
-        <li v-for="p in node.points" :key="p" :class="{ missing: isMissing(p) }">{{ p }}</li>
+      <ul v-if="info.points.length" class="points">
+        <li v-for="p in info.points" :key="p" :class="{ missing: isMissing(p) }">{{ p }}</li>
       </ul>
 
       <div v-if="node.theory.length" class="theory">
-        <span class="theory-label">Teori her</span>
-        <GTButton v-for="t in node.theory" :key="t" variant="outlined" size="sm" @click="emit('theory', t)">
-          {{ THEORY_NAME[t] }}
+        <span class="theory-label">{{ t('panel.theoryHere') }}</span>
+        <GTButton v-for="th in node.theory" :key="th" variant="outlined" size="sm" @click="emit('theory', th)">
+          {{ text.theoryName(th) }}
         </GTButton>
       </div>
     </div>
 
     <div class="nav">
-      <GTButton variant="outlined" :disabled="stepIndex <= 0" @click="emit('step', -1)">Forrige trin</GTButton>
-      <GTButton variant="primary" :disabled="stepIndex >= steps.length - 1" @click="emit('step', 1)">Næste trin</GTButton>
+      <GTButton variant="outlined" :disabled="stepIndex <= 0" @click="emit('step', -1)">{{ t('panel.prev') }}</GTButton>
+      <GTButton variant="primary" :disabled="stepIndex >= steps.length - 1" @click="emit('step', 1)">{{ t('panel.next') }}</GTButton>
     </div>
 
     <section class="edit" aria-labelledby="edit-title">
-      <h3 id="edit-title" class="edit-title">Ret enheden</h3>
+      <h3 id="edit-title" class="edit-title">{{ t('panel.edit') }}</h3>
 
-      <p v-if="fromControls" class="hint">Den styres også fra knapperne over tavlen.</p>
+      <p v-if="fromControls" class="hint">{{ t('panel.fromControls') }}</p>
 
-      <GTToggle v-if="node.role !== 'source'" v-model="isOn" label="Tændt" />
-      <GTToggle v-if="node.role === 'mute' && node.id !== 'mute'" v-model="isMuted" label="Mute" />
+      <GTToggle v-if="node.role !== 'source'" v-model="isOn" :label="t('panel.on')" />
+      <GTToggle v-if="node.role === 'mute' && node.id !== 'mute'" v-model="isMuted" :label="t('panel.mute')" />
       <GTSlider
         v-if="node.role === 'fader' && node.id !== 'fader'"
-        v-model="level" :min="0" :max="100" :step="1" label="Fader" show-value
+        v-model="level" :min="0" :max="100" :step="1" :label="t('panel.fader')" show-value
       />
-      <GTRadioGroup v-if="node.role === 'aux'" v-model="auxMode" :name="`aux-${node.id}`" label="Tap" :options="AUX_OPTIONS" />
+      <GTRadioGroup v-if="node.role === 'aux'" v-model="auxMode" :name="`aux-${node.id}`" :label="t('panel.tap')" :options="AUX_OPTIONS" />
 
       <div class="cables">
-        <h4 class="cables-title">Kabler ind</h4>
+        <h4 class="cables-title">{{ t('panel.cablesIn') }}</h4>
         <ul v-if="ingoing.length" class="cable-list">
           <li v-for="e in ingoing" :key="e.id">
-            <span>Fra {{ nameOf(e.from) }}{{ portLabel(e.from, e.fromPort) }}</span>
-            <GTButton variant="unstyled" size="sm" class="link" :aria-label="`Fjern kablet fra ${nameOf(e.from)}`" @click="removeEdge(e.id)">Fjern</GTButton>
+            <span>{{ t('panel.from', { name: nameOf(e.from) }) }}{{ portLabel(e.from, e.fromPort) }}</span>
+            <GTButton variant="unstyled" size="sm" class="link" :aria-label="t('panel.removeFrom', { name: nameOf(e.from) })" @click="removeEdge(e.id)">{{ t('panel.remove') }}</GTButton>
           </li>
         </ul>
-        <p v-else class="hint">Ingen.</p>
+        <p v-else class="hint">{{ t('panel.noCables') }}</p>
 
-        <h4 class="cables-title">Kabler ud</h4>
+        <h4 class="cables-title">{{ t('panel.cablesOut') }}</h4>
         <ul v-if="outgoing.length" class="cable-list">
           <li v-for="e in outgoing" :key="e.id">
-            <span>Til {{ nameOf(e.to) }}{{ portLabel(node.id, e.fromPort) }}</span>
-            <GTButton variant="unstyled" size="sm" class="link" :aria-label="`Fjern kablet til ${nameOf(e.to)}`" @click="removeEdge(e.id)">Fjern</GTButton>
+            <span>{{ t('panel.to', { name: nameOf(e.to) }) }}{{ portLabel(node.id, e.fromPort) }}</span>
+            <GTButton variant="unstyled" size="sm" class="link" :aria-label="t('panel.removeTo', { name: nameOf(e.to) })" @click="removeEdge(e.id)">{{ t('panel.remove') }}</GTButton>
           </li>
         </ul>
-        <p v-else class="hint">Ingen.</p>
+        <p v-else class="hint">{{ t('panel.noCables') }}</p>
       </div>
 
       <div v-if="outPorts.length" class="connect">
-        <GTSelect v-model="connectTo" :options="targets" label="Læg et kabel fra udgangen til" placeholder="Vælg enhed" />
-        <GTSelect v-if="outPorts.length > 1" v-model="connectPort" :options="portOptions" label="Fra udgang" />
-        <GTButton variant="secondary" size="sm" @click="doConnect">Læg kabel</GTButton>
+        <GTSelect v-model="connectTo" :options="targets" :label="t('panel.connectTo')" :placeholder="t('panel.chooseUnit')" />
+        <GTSelect v-if="outPorts.length > 1" v-model="connectPort" :options="portOptions" :label="t('panel.fromPort')" />
+        <GTButton variant="secondary" size="sm" @click="doConnect">{{ t('panel.lay') }}</GTButton>
       </div>
       <p class="hint" aria-live="polite">{{ connectMsg }}</p>
 
-      <GTButton variant="negative" size="sm" @click="doRemoveNode">Fjern {{ node.name }} fra tavlen</GTButton>
+      <GTButton variant="negative" size="sm" @click="doRemoveNode">{{ t('panel.removeNode', { name: info.name }) }}</GTButton>
     </section>
   </section>
 </template>

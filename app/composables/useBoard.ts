@@ -5,20 +5,18 @@ import { freeSpot, insOf, outsOf } from '~/data/engine'
 
 const KEY = 'signalvej:tavle:v1'
 
-function load(): Board {
-  if (import.meta.client) {
-    try {
-      const raw = localStorage.getItem(KEY)
-      if (raw) {
-        const b = JSON.parse(raw) as Board
-        if (Array.isArray(b.nodes) && Array.isArray(b.edges)) return b
-      }
-    }
-    catch {
-      /* A broken save falls back to the preset */
-    }
+/* The saved board, if there is one that can be read */
+function saved(): Board | null {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return null
+    const b = JSON.parse(raw) as Board
+    return Array.isArray(b.nodes) && Array.isArray(b.edges) ? b : null
   }
-  return PRESETS[0]!.build()
+  catch {
+    /* A broken save falls back to the preset */
+    return null
+  }
 }
 
 let counter = 0
@@ -31,10 +29,18 @@ function newId(prefix: string, board: Board): string {
 
 /* The board the person is working on, saved in the browser between visits */
 export function useBoard() {
-  const board = useState<Board>('board', load)
+  const board = useState<Board>('board', () => PRESETS[0]!.build())
+  const restored = useState('board-restored', () => false)
 
-  if (import.meta.client) {
-    watch(board, b => localStorage.setItem(KEY, JSON.stringify(b)), { deep: true })
+  /* The page is rendered with the preset. In the browser the saved board takes over, once */
+  if (import.meta.client && !restored.value) {
+    restored.value = true
+    onMounted(() => {
+      const b = saved()
+      if (b) board.value = b
+      /* Outside the page's own scope, so saving keeps going when the language is switched */
+      effectScope(true).run(() => watch(board, v => localStorage.setItem(KEY, JSON.stringify(v)), { deep: true }))
+    })
   }
 
   const byId = computed(() => new Map(board.value.nodes.map(n => [n.id, n])))

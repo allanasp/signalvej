@@ -1,5 +1,5 @@
 import type { Board, BoardEdge, BoardNode, Level, Port, PulseKind, RigState } from '~/types/signalvej'
-import { LEVEL_NAME, VIEW, gainState } from '~/data/rig'
+import { VIEW, gainState } from '~/data/rig'
 import { BAY } from '~/data/presets'
 
 /* ---------- Geometry ---------- */
@@ -104,7 +104,7 @@ export interface Flow {
   routes: Leg[][]
   /* What reaches each unit's input */
   incoming: Map<string, Level | null>
-  warnings: Map<string, string>
+  warnings: Map<string, LevelWarning>
   /* Why a unit stops the signal */
   stops: Map<string, 'muted' | 'slukket' | 'fader'>
   normalBroken: boolean
@@ -112,17 +112,22 @@ export interface Flow {
 
 const MAX_ROUTES = 80
 
-export function levelWarning(n: BoardNode, level: Level | null): string | null {
+/* Why a level does not fit. The words are in the locale files under "warn" */
+export type WarningCode = 'speaker-in' | 'want-speaker' | 'mic-line' | 'line-mic' | 'inst' | 'want-inst' | 'other'
+export interface LevelWarning { code: WarningCode, got: Level, want: Level }
+
+export function levelWarning(n: BoardNode, level: Level | null): LevelWarning | null {
   if (!level || !n.levelIn || n.role === 'passive' || n.role === 'patchbay' || n.role === 'source') return null
   if (level === n.levelIn || n.accepts?.includes(level)) return null
   const want = n.levelIn
-  if (level === 'speaker') return 'Højttalerniveau ind i en indgang, der ikke er bygget til det. Det kan ødelægge udstyret.'
-  if (want === 'speaker') return `Passive højttalere skal have højttalerniveau fra en effektforstærker. ${LEVEL_NAME[level]} er for svagt.`
-  if (level === 'mic' && want === 'line') return 'Mic-niveau ind i en line-indgang er for svagt. Signalet skal gennem en preamp først.'
-  if (level === 'line' && want === 'mic') return 'Line-niveau ind i en mic-indgang er for kraftigt. Brug en line-indgang eller en pad.'
-  if (level === 'inst') return 'Instrumentniveau har høj udgangsimpedans. Brug en DI-boks eller en Hi-Z-indgang.'
-  if (want === 'inst') return `${LEVEL_NAME[level]} ind i en enhed, der er bygget til instrument- og line-niveau.`
-  return `${LEVEL_NAME[level]} passer ikke til en indgang, der er bygget til ${LEVEL_NAME[want].toLowerCase()}.`
+  const w = (code: WarningCode): LevelWarning => ({ code, got: level, want })
+  if (level === 'speaker') return w('speaker-in')
+  if (want === 'speaker') return w('want-speaker')
+  if (level === 'mic' && want === 'line') return w('mic-line')
+  if (level === 'line' && want === 'mic') return w('line-mic')
+  if (level === 'inst') return w('inst')
+  if (want === 'inst') return w('want-inst')
+  return w('other')
 }
 
 function faderOf(n: BoardNode, rig: RigState): number {

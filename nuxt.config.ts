@@ -1,7 +1,5 @@
 import { createTheme } from '@grundtone/core'
 
-const description = 'Følg lyden fra mikrofonen gennem stageboks, patchbay og kanalstrip ud til højttalerne. Et undervisningsværktøj om signalveje i studiet.'
-
 /* Same night, ink and one blue as the other Lab projects. Always dark, so light gets the same tokens */
 const labTokens = {
   typography: {
@@ -40,17 +38,31 @@ const labTokens = {
 
 const labTheme = createTheme({ light: labTokens, dark: labTokens })
 
-/* The page's own address. Used for canonical, og:url and the sitemap */
-const siteUrl = 'https://signalvej.allanasp.dk/'
+/* The page's own address. Used for canonical, hreflang, og:url and the sitemap */
+const siteUrl = 'https://signalvej.allanasp.dk'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
-  /* Client only, like Patchbay: the board is drawn in the browser, and Grundtone's generated ids stay stable */
-  ssr: false,
-  nitro: { prerender: { routes: ['/'] } },
+  /*
+   * Rendered at build time, so each language gets its own title, description and links in the HTML.
+   * The interactive parts use Grundtone's generated ids and sit in <ClientOnly>, so they are drawn in the browser.
+   */
+  ssr: true,
+  nitro: { prerender: { routes: ['/', '/en'] } },
 
-  modules: ['@grundtone/nuxt', '@tresjs/nuxt', '@nuxt/eslint'],
+  modules: ['@grundtone/nuxt', '@tresjs/nuxt', '@nuxtjs/i18n', '@nuxt/eslint'],
+
+  i18n: {
+    baseUrl: siteUrl,
+    defaultLocale: 'da',
+    strategy: 'prefix_except_default',
+    locales: [
+      { code: 'da', language: 'da-DK', name: 'Dansk', files: ['da.json', 'theory.da.json'] },
+      { code: 'en', language: 'en-GB', name: 'English', files: ['en.json', 'theory.en.json'] },
+    ],
+    detectBrowserLanguage: false,
+  },
 
   grundtone: {
     /* Spread into plain objects to match the module's option type */
@@ -66,22 +78,13 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      htmlAttrs: { lang: 'da' },
-      title: 'Signalvej',
+      /* Title, description, canonical, hreflang and Open Graph are set per language in the page */
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: description },
         { name: 'theme-color', content: '#0a0a09' },
         { name: 'color-scheme', content: 'dark' },
-        { property: 'og:type', content: 'website' },
-        { property: 'og:title', content: 'Signalvej' },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: siteUrl },
       ],
-      link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-        { rel: 'canonical', href: siteUrl },
-      ],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
 

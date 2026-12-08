@@ -3,6 +3,8 @@
 const MIC_V = 0.002
 const CLIP_DBU = 20
 
+const { t, locale } = useI18n()
+
 const gainDb = ref(40)
 
 const volts = computed(() => MIC_V * 10 ** (gainDb.value / 20))
@@ -14,52 +16,52 @@ const state = computed(() => {
   return 'sund'
 })
 
-const fmt = (n: number, d = 1) => n.toLocaleString('da-DK', { minimumFractionDigits: d, maximumFractionDigits: d })
-const voltText = computed(() => volts.value < 1 ? `${fmt(volts.value * 1000, 0)} mV` : `${fmt(volts.value, 2)} V`)
+const numLocale = computed(() => locale.value === 'da' ? 'da-DK' : 'en-GB')
+const fmt = (n: number, d = 1) => n.toLocaleString(numLocale.value, { minimumFractionDigits: d, maximumFractionDigits: d })
+const voltText = computed(() => volts.value < 1
+  ? t('theory.decibel.mv', { v: fmt(volts.value * 1000, 0) })
+  : t('theory.decibel.volts', { v: fmt(volts.value, 2) }))
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${fmt(Math.abs(n))}`
 
 /* Position on a meter from −60 to +24 dBu */
 const meterPos = (v: number) => `${Math.min(100, Math.max(0, ((v + 60) / 84) * 100))}%`
-
-const STATE_TEXT = {
-  lav: 'For lidt gain. Signalet ligger lavt, og når du senere skruer op, kommer støjen med op.',
-  sund: 'Sundt. Signalet ligger omkring line-niveau med plads til toppe.',
-  klip: 'Klip. Signalet rammer loftet og forvrænger. Det kan ingen fader senere fjerne.',
-}
 </script>
 
 <template>
   <div class="theory-grid">
     <div class="theory-prose">
-      <p><strong>dB er et forhold.</strong> Det siger, hvor meget større eller mindre noget er end noget andet. Først med et bogstav bag får det en fast reference.</p>
+      <p><strong>{{ t('theory.decibel.p1Strong') }}</strong> {{ t('theory.decibel.p1') }}</p>
       <ul>
-        <li><strong>dBu:</strong> spænding målt mod 0,775 V.</li>
-        <li><strong>dBV:</strong> spænding målt mod 1 V.</li>
-        <li><strong>dBFS:</strong> digital skala, hvor 0 dBFS er loftet. Alt ligger derunder, så tallene er negative.</li>
+        <li><strong>dBu:</strong> {{ t('theory.decibel.refs.dbu') }}</li>
+        <li><strong>dBV:</strong> {{ t('theory.decibel.refs.dbv') }}</li>
+        <li><strong>dBFS:</strong> {{ t('theory.decibel.refs.dbfs') }}</li>
       </ul>
-      <p>+6 dB er cirka dobbelt spænding. +20 dB er ti gange spændingen. +10 dB opleves groft sagt som dobbelt så højt.</p>
-      <p><strong>Headroom</strong> er afstanden i dB fra arbejdsniveauet op til der, hvor signalet klipper. <strong>Gain-staging</strong> er at sætte hvert trin, så signalet hverken drukner i støj eller rammer loftet.</p>
+      <p>{{ t('theory.decibel.p3') }}</p>
+      <i18n-t keypath="theory.decibel.p4" tag="p">
+        <template #headroom><strong>{{ t('theory.decibel.headroomTerm') }}</strong></template>
+        <template #gainStaging><strong>{{ t('theory.decibel.gainStagingTerm') }}</strong></template>
+      </i18n-t>
     </div>
     <figure class="figure">
-      <figcaption class="caption">Øvelse: løft et mic-signal på 2 mV</figcaption>
-      <GTSlider v-model="gainDb" :min="0" :max="80" :step="1" label="Gain i dB" show-value />
+      <figcaption class="caption">{{ t('theory.decibel.caption') }}</figcaption>
+      <GTSlider v-model="gainDb" :min="0" :max="80" :step="1" :label="t('theory.decibel.sliderLabel')" show-value />
       <div class="readouts" aria-live="polite">
-        <div><span class="k">Gain</span><span class="readout">{{ gainDb }} dB</span></div>
-        <div><span class="k">Spænding ud</span><span class="readout">{{ voltText }}</span></div>
-        <div><span class="k">Niveau</span><span class="readout">{{ signed(dbu) }} dBu</span></div>
-        <div><span class="k">Headroom</span><span class="readout">{{ headroom > 0 ? `${fmt(headroom)} dB` : 'Ingen' }}</span></div>
+        <div><span class="k">{{ t('theory.decibel.gain') }}</span><span class="readout">{{ t('theory.decibel.db', { v: gainDb }) }}</span></div>
+        <div><span class="k">{{ t('theory.decibel.voltageOut') }}</span><span class="readout">{{ voltText }}</span></div>
+        <div><span class="k">{{ t('theory.decibel.level') }}</span><span class="readout">{{ t('theory.decibel.dbu', { v: signed(dbu) }) }}</span></div>
+        <div><span class="k">{{ t('theory.decibel.headroom') }}</span><span class="readout">{{ headroom > 0 ? t('theory.decibel.db', { v: fmt(headroom) }) : t('theory.decibel.none') }}</span></div>
       </div>
       <div class="meter" aria-hidden="true">
         <span class="zone" />
         <span class="mark mark--line" :style="{ left: meterPos(4) }"><i>+4 dBu</i></span>
-        <span class="mark mark--clip" :style="{ left: meterPos(CLIP_DBU) }"><i>Klip</i></span>
+        <span class="mark mark--clip" :style="{ left: meterPos(CLIP_DBU) }"><i>{{ t('theory.decibel.clipMark') }}</i></span>
         <span class="needle" :style="{ left: meterPos(dbu) }" />
       </div>
       <p :class="['state', `state--${state}`]">
-        <span class="readout">{{ state === 'lav' ? 'For lavt' : state === 'klip' ? 'Klipper' : 'Sundt' }}</span>
-        {{ STATE_TEXT[state] }}
+        <span class="readout">{{ t(`theory.decibel.stateLabel.${state}`) }}</span>
+        {{ t(`theory.decibel.stateText.${state}`) }}
       </p>
-      <p class="note">Udstyret i eksemplet klipper ved +{{ CLIP_DBU }} dBu. Det tal er forskelligt fra apparat til apparat.</p>
+      <p class="note">{{ t('theory.decibel.note', { clip: CLIP_DBU }) }}</p>
     </figure>
   </div>
 </template>

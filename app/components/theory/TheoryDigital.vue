@@ -2,13 +2,14 @@
 import { gsap } from 'gsap'
 
 const reduced = useReducedMotion()
+const { t } = useI18n()
 const digital = ref(true)
 const peak = ref(-12)
 
 const chain = computed(() => digital.value
-  ? ['Mic', 'Preamp', 'A/D', 'Kanal og bus', 'D/A', 'Højttaler']
-  : ['Mic', 'Preamp', 'Kanal og bus', 'Højttaler'])
-const isConv = (s: string) => s === 'A/D' || s === 'D/A'
+  ? ['mic', 'preamp', 'ad', 'channel', 'da', 'speaker']
+  : ['mic', 'preamp', 'channel', 'speaker'])
+const isConv = (s: string) => s === 'ad' || s === 'da'
 
 const list = ref<HTMLElement | null>(null)
 watch(digital, async () => {
@@ -24,25 +25,30 @@ const pos = (v: number) => `${((Math.min(v, 0) + 60) / 66) * 100}%`
 <template>
   <div class="theory-grid">
     <div class="theory-prose">
-      <p>På en digital pult bliver signalet til tal lige efter den analoge preamp. Det sker i <strong>A/D-konverteren</strong>. Ved de fysiske udgange bliver det til spænding igen i <strong>D/A-konverteren</strong>.</p>
-      <p>Digitalt er 0 dBFS loftet. Der findes ingen værdier over. Et signal, der skulle være højere, bliver skåret af, og det lyder grimt med det samme. Derfor holder man god afstand. En almindelig tommelfingerregel er at ligge omkring −18 dBFS i gennemsnit.</p>
-      <p>Konvertering og digital behandling tager lidt tid. Den forsinkelse kaldes <strong>latency</strong>, og den kan mærkes i en musikers medhør.</p>
+      <i18n-t keypath="theory.digital.p1" tag="p">
+        <template #ad><strong>{{ t('theory.digital.adTerm') }}</strong></template>
+        <template #da><strong>{{ t('theory.digital.daTerm') }}</strong></template>
+      </i18n-t>
+      <p>{{ t('theory.digital.p2') }}</p>
+      <i18n-t keypath="theory.digital.p3" tag="p">
+        <template #term><strong>{{ t('theory.digital.latencyTerm') }}</strong></template>
+      </i18n-t>
     </div>
     <figure class="figure">
-      <figcaption class="caption">Øvelse: analog eller digital kæde</figcaption>
-      <GTToggle v-model="digital" label="Digital pult" />
-      <ol ref="list" class="chain" aria-label="Kæden fra mikrofon til højttaler">
-        <li v-for="s in chain" :key="s" :class="{ conv: isConv(s) }">{{ s }}</li>
+      <figcaption class="caption">{{ t('theory.digital.caption') }}</figcaption>
+      <GTToggle v-model="digital" :label="t('theory.digital.toggle')" />
+      <ol ref="list" class="chain" :aria-label="t('theory.digital.chainLabel')">
+        <li v-for="s in chain" :key="s" :class="{ conv: isConv(s) }">{{ t(`theory.digital.chain.${s}`) }}</li>
       </ol>
-      <GTSlider v-model="peak" :min="-60" :max="6" :step="1" label="Toppen af signalet i dBFS" show-value />
+      <GTSlider v-model="peak" :min="-60" :max="6" :step="1" :label="t('theory.digital.sliderLabel')" show-value />
       <div class="meter" aria-hidden="true">
         <span class="fill" :style="{ width: pos(peak) }" />
         <span class="mark" :style="{ left: pos(-18) }"><i>−18</i></span>
         <span class="ceil"><i>0 dBFS</i></span>
       </div>
       <p :class="['result', { clip: clipped }]" aria-live="polite">
-        <span class="readout">{{ clipped ? 'Klip' : `${peak} dBFS` }}</span>
-        {{ clipped ? 'Over 0 dBFS findes ikke. Toppen bliver skåret flad, og forvrængningen er hørbar.' : 'Under loftet. Afstanden op til 0 dBFS er dit digitale headroom.' }}
+        <span class="readout">{{ clipped ? t('theory.digital.clip') : t('theory.digital.peak', { v: peak }) }}</span>
+        {{ clipped ? t('theory.digital.clipText') : t('theory.digital.okText') }}
       </p>
     </figure>
   </div>

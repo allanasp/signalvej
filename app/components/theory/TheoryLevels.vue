@@ -7,56 +7,37 @@ const bars = ref<HTMLElement | null>(null)
 type Src = 'mic' | 'inst' | 'line' | 'speaker'
 type Inp = 'mic' | 'hiz' | 'line'
 
+const { t } = useI18n()
+
 /* Widths only show the order of the levels. They are not to scale */
-const LEVELS: { id: Src, name: string, width: number, text: string }[] = [
-  { id: 'speaker', name: 'Højttalerniveau', width: 100, text: 'Fra en effektforstærker til passive højttalere. Høj spænding og rigtig strøm.' },
-  { id: 'line', name: 'Line-niveau', width: 70, text: 'Professionelt omkring +4 dBu (cirka 1,23 V), forbrugerudstyr omkring −10 dBV (cirka 0,32 V).' },
-  { id: 'inst', name: 'Instrumentniveau', width: 42, text: 'Fra en passiv elguitar eller elbas. Højere end mic, lavere end line.' },
-  { id: 'mic', name: 'Mic-niveau', width: 18, text: 'Nogle få millivolt.' },
+const LEVELS: { id: Src, width: number }[] = [
+  { id: 'speaker', width: 100 },
+  { id: 'line', width: 70 },
+  { id: 'inst', width: 42 },
+  { id: 'mic', width: 18 },
 ]
 
-const SOURCES = [
-  { value: 'mic', label: 'Mikrofon' },
-  { value: 'inst', label: 'Passiv elguitar' },
-  { value: 'line', label: 'Synth eller lydkort (line ud)' },
-  { value: 'speaker', label: 'Effektforstærkerens højttalerudgang' },
-]
-const INPUTS = [
-  { value: 'mic', label: 'Mic-indgang (XLR med preamp)' },
-  { value: 'hiz', label: 'Hi-Z-indgang eller DI-boks' },
-  { value: 'line', label: 'Line-indgang' },
-]
+const SOURCE_IDS: Src[] = ['mic', 'inst', 'line', 'speaker']
+const INPUT_IDS: Inp[] = ['mic', 'hiz', 'line']
+const SOURCES = computed(() => SOURCE_IDS.map(value => ({ value, label: t(`theory.levels.sources.${value}`) })))
+const INPUTS = computed(() => INPUT_IDS.map(value => ({ value, label: t(`theory.levels.inputs.${value}`) })))
 
 const src = ref<string>('mic')
 const inp = ref<string>('line')
 
-type Verdict = { ok: 'ja' | 'nej' | 'fare', text: string }
+type Ok = 'ja' | 'nej' | 'fare'
 
-const VERDICTS: Record<Src, Record<Inp, Verdict>> = {
-  mic: {
-    mic: { ok: 'ja', text: 'Passer. Preampen løfter de få millivolt op til line-niveau.' },
-    hiz: { ok: 'nej', text: 'Forkert indgang. Mikrofonen skal have en preamp med nok gain og eventuelt fantomføde.' },
-    line: { ok: 'nej', text: 'For svagt. Line-indgangen forventer omkring en volt, så du får næsten intet og masser af støj, når du skruer op.' },
-  },
-  inst: {
-    mic: { ok: 'nej', text: 'Virker dårligt. Indgangsimpedansen er for lav til en passiv pickup, så diskanten forsvinder. Brug en DI-boks.' },
-    hiz: { ok: 'ja', text: 'Passer. Den høje indgangsimpedans belaster ikke pickuppen.' },
-    line: { ok: 'nej', text: 'For svagt og for lav impedans. Guitaren lyder mat og svag.' },
-  },
-  line: {
-    mic: { ok: 'nej', text: 'For kraftigt til en mic-indgang uden pad. Preampen klipper. Brug line-indgangen eller en pad.' },
-    hiz: { ok: 'nej', text: 'Det kan virke, men en DI er bygget til instrumenter. Line-indgangen er det rigtige sted.' },
-    line: { ok: 'ja', text: 'Passer. Begge ender taler line-niveau.' },
-  },
-  speaker: {
-    mic: { ok: 'fare', text: 'Aldrig. Højttalerniveau kan ødelægge indgangen.' },
-    hiz: { ok: 'fare', text: 'Aldrig. Højttalerniveau kan ødelægge indgangen.' },
-    line: { ok: 'fare', text: 'Aldrig. Højttalerniveau kan ødelægge indgangen.' },
-  },
+const VERDICTS: Record<Src, Record<Inp, Ok>> = {
+  mic: { mic: 'ja', hiz: 'nej', line: 'nej' },
+  inst: { mic: 'nej', hiz: 'ja', line: 'nej' },
+  line: { mic: 'nej', hiz: 'nej', line: 'ja' },
+  speaker: { mic: 'fare', hiz: 'fare', line: 'fare' },
 }
 
-const verdict = computed(() => VERDICTS[src.value as Src][inp.value as Inp])
-const MARK = { ja: '✓ Passer', nej: '✗ Passer ikke', fare: '⚠ Farligt' }
+const verdict = computed(() => ({
+  ok: VERDICTS[src.value as Src][inp.value as Inp],
+  text: t(`theory.levels.verdicts.${src.value}.${inp.value}`),
+}))
 
 watch(src, () => highlight())
 function highlight() {
@@ -78,22 +59,22 @@ onMounted(() => {
 <template>
   <div class="theory-grid">
     <div class="theory-prose">
-      <p>Før signalet kan behandles i pulten, skal alle kilder op på samme arbejdsniveau. Det er preampens og gain-knappens job.</p>
-      <p>Niveau handler her om elektrisk spænding i kablet. Det er ikke det samme som, hvor højt det lyder i rummet.</p>
-      <ol ref="bars" class="ladder" aria-label="Niveaustigen, fra kraftigst til svagest. Bjælkerne viser rækkefølgen, ikke målene">
+      <p>{{ t('theory.levels.p1') }}</p>
+      <p>{{ t('theory.levels.p2') }}</p>
+      <ol ref="bars" class="ladder" :aria-label="t('theory.levels.ladderLabel')">
         <li v-for="l in LEVELS" :key="l.id" :data-id="l.id">
-          <span class="name">{{ l.name }}</span>
+          <span class="name">{{ t(`theory.levels.ladder.${l.id}.name`) }}</span>
           <span class="bar" aria-hidden="true"><span class="fill" :style="{ width: `${l.width}%` }" /></span>
-          <span class="desc">{{ l.text }}</span>
+          <span class="desc">{{ t(`theory.levels.ladder.${l.id}.text`) }}</span>
         </li>
       </ol>
     </div>
     <figure class="figure">
-      <figcaption class="caption">Øvelse: hvad passer sammen?</figcaption>
-      <GTRadioGroup v-model="src" name="lvl-src" label="Kilde" :options="SOURCES" />
-      <GTRadioGroup v-model="inp" name="lvl-inp" label="Indgang" :options="INPUTS" />
+      <figcaption class="caption">{{ t('theory.levels.caption') }}</figcaption>
+      <GTRadioGroup v-model="src" name="lvl-src" :label="t('theory.levels.sourceLabel')" :options="SOURCES" />
+      <GTRadioGroup v-model="inp" name="lvl-inp" :label="t('theory.levels.inputLabel')" :options="INPUTS" />
       <p :class="['verdict', `verdict--${verdict.ok}`]" aria-live="polite">
-        <span class="readout">{{ MARK[verdict.ok] }}</span>
+        <span class="readout">{{ t(`theory.levels.mark.${verdict.ok}`) }}</span>
         <span>{{ verdict.text }}</span>
       </p>
     </figure>

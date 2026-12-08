@@ -1,0 +1,286 @@
+{
+  "theory": {
+    "levels": {
+      "p1": "Før signalet kan behandles i pulten, skal alle kilder op på samme arbejdsniveau. Det er preampens og gain-knappens job.",
+      "p2": "Niveau handler her om elektrisk spænding i kablet. Det er ikke det samme som, hvor højt det lyder i rummet.",
+      "ladderLabel": "Niveaustigen, fra kraftigst til svagest. Bjælkerne viser rækkefølgen, ikke målene",
+      "ladder": {
+        "speaker": {
+          "name": "Højttalerniveau",
+          "text": "Fra en effektforstærker til passive højttalere. Høj spænding og rigtig strøm."
+        },
+        "line": {
+          "name": "Line-niveau",
+          "text": "Professionelt omkring +4 dBu (cirka 1,23 V), forbrugerudstyr omkring −10 dBV (cirka 0,32 V)."
+        },
+        "inst": {
+          "name": "Instrumentniveau",
+          "text": "Fra en passiv elguitar eller elbas. Højere end mic, lavere end line."
+        },
+        "mic": {
+          "name": "Mic-niveau",
+          "text": "Nogle få millivolt."
+        }
+      },
+      "caption": "Øvelse: hvad passer sammen?",
+      "sourceLabel": "Kilde",
+      "inputLabel": "Indgang",
+      "sources": {
+        "mic": "Mikrofon",
+        "inst": "Passiv elguitar",
+        "line": "Synth eller lydkort (line ud)",
+        "speaker": "Effektforstærkerens højttalerudgang"
+      },
+      "inputs": {
+        "mic": "Mic-indgang (XLR med preamp)",
+        "hiz": "Hi-Z-indgang eller DI-boks",
+        "line": "Line-indgang"
+      },
+      "mark": {
+        "ja": "✓ Passer",
+        "nej": "✗ Passer ikke",
+        "fare": "⚠ Farligt"
+      },
+      "verdicts": {
+        "mic": {
+          "mic": "Passer. Preampen løfter de få millivolt op til line-niveau.",
+          "hiz": "Forkert indgang. Mikrofonen skal have en preamp med nok gain og eventuelt fantomføde.",
+          "line": "For svagt. Line-indgangen forventer omkring en volt, så du får næsten intet og masser af støj, når du skruer op."
+        },
+        "inst": {
+          "mic": "Virker dårligt. Indgangsimpedansen er for lav til en passiv pickup, så diskanten forsvinder. Brug en DI-boks.",
+          "hiz": "Passer. Den høje indgangsimpedans belaster ikke pickuppen.",
+          "line": "For svagt og for lav impedans. Guitaren lyder mat og svag."
+        },
+        "line": {
+          "mic": "For kraftigt til en mic-indgang uden pad. Preampen klipper. Brug line-indgangen eller en pad.",
+          "hiz": "Det kan virke, men en DI er bygget til instrumenter. Line-indgangen er det rigtige sted.",
+          "line": "Passer. Begge ender taler line-niveau."
+        },
+        "speaker": {
+          "mic": "Aldrig. Højttalerniveau kan ødelægge indgangen.",
+          "hiz": "Aldrig. Højttalerniveau kan ødelægge indgangen.",
+          "line": "Aldrig. Højttalerniveau kan ødelægge indgangen."
+        }
+      }
+    },
+    "decibel": {
+      "p1Strong": "dB er et forhold.",
+      "p1": "Det siger, hvor meget større eller mindre noget er end noget andet. Først med et bogstav bag får det en fast reference.",
+      "refs": {
+        "dbu": "spænding målt mod 0,775 V.",
+        "dbv": "spænding målt mod 1 V.",
+        "dbfs": "digital skala, hvor 0 dBFS er loftet. Alt ligger derunder, så tallene er negative."
+      },
+      "p3": "+6 dB er cirka dobbelt spænding. +20 dB er ti gange spændingen. +10 dB opleves groft sagt som dobbelt så højt.",
+      "p4": "{headroom} er afstanden i dB fra arbejdsniveauet op til der, hvor signalet klipper. {gainStaging} er at sætte hvert trin, så signalet hverken drukner i støj eller rammer loftet.",
+      "headroomTerm": "Headroom",
+      "gainStagingTerm": "Gain-staging",
+      "caption": "Øvelse: løft et mic-signal på 2 mV",
+      "sliderLabel": "Gain i dB",
+      "gain": "Gain",
+      "voltageOut": "Spænding ud",
+      "level": "Niveau",
+      "headroom": "Headroom",
+      "none": "Ingen",
+      "db": "{v} dB",
+      "dbu": "{v} dBu",
+      "mv": "{v} mV",
+      "volts": "{v} V",
+      "clipMark": "Klip",
+      "stateLabel": {
+        "lav": "For lavt",
+        "sund": "Sundt",
+        "klip": "Klipper"
+      },
+      "stateText": {
+        "lav": "For lidt gain. Signalet ligger lavt, og når du senere skruer op, kommer støjen med op.",
+        "sund": "Sundt. Signalet ligger omkring line-niveau med plads til toppe.",
+        "klip": "Klip. Signalet rammer loftet og forvrænger. Det kan ingen fader senere fjerne."
+      },
+      "note": "Udstyret i eksemplet klipper ved +{clip} dBu. Det tal er forskelligt fra apparat til apparat."
+    },
+    "balanced": {
+      "p1": "En {term} forbindelse har tre ledere: hot, cold og skærm. På XLR er ben 1 skærm, ben 2 hot og ben 3 cold. TRS-jack kan også være balanceret.",
+      "p1Term": "balanceret",
+      "p2": "Signalet sendes på hot og vendt om på cold. Støj, der rammer kablet undervejs, lander ens på begge ledere. Modtageren trækker cold fra hot: signalet bliver tilbage, og støjen går ud. Det kaldes common-mode rejection.",
+      "p3": "En {term} forbindelse (TS-jack, phono) har ingen cold-leder. Støjen bliver i signalet, så den er mere sårbar på lange kabler.",
+      "p3Term": "ubalanceret",
+      "p4": "{term} når to apparater med hver sin strømforsyning forbindes, kan stellet danne en sløjfe, der giver brum ved 50 Hz. En DI-boks med ground lift kan bryde stelforbindelsen. En DI-boks gør også et ubalanceret, højohmigt instrumentsignal balanceret og lavohmigt.",
+      "p4Term": "Brum fra jordsløjfer:",
+      "p5": "48 V fantomføde sendes på ben 2 og 3 i forhold til ben 1, så kondensatormikrofonen får strøm gennem det samme kabel.",
+      "caption": "Øvelse: send støj gennem kablet",
+      "toggle": "Balanceret forbindelse",
+      "noiseLabel": "Støj på kablet",
+      "ariaBalanced": "Balanceret: støjen ligger ens på hot og cold og forsvinder i modtageren",
+      "ariaUnbalanced": "Ubalanceret: støjen bliver i signalet ud af modtageren",
+      "hot": "HOT (BEN 2)",
+      "coldInverted": "COLD (BEN 3), VENDT",
+      "noCold": "INGEN COLD, KUN STEL",
+      "out": "UD AF MODTAGEREN",
+      "resultBalanced": "Støjen er ens på hot og cold, så den går ud i modtageren. Kun signalet er tilbage.",
+      "resultUnbalanced": "Uden cold-leder kan modtageren ikke skille støjen fra. Den bliver i signalet."
+    },
+    "impedance": {
+      "p1": "{term} er vekselstrømsmodstand, målt i ohm (Ω).",
+      "p1Term": "Impedans",
+      "p2": "I lydudstyr vil man have så meget af spændingen frem som muligt. Derfor skal modtagerens indgangsimpedans være meget højere end afsenderens udgangsimpedans. Tommelfingerreglen er mindst ti gange. Det kaldes bridging eller spændingstilpasning.",
+      "p3": "Udgangen og indgangen virker som en spændingsdeler: andelen, der når frem, er",
+      "subIn": "ind",
+      "subOut": "ud",
+      "p4": "{term} har høj udgangsimpedans. Møder de en for lav indgang, mister de både niveau og diskant. Derfor bruger man en Hi-Z-indgang eller en DI-boks.",
+      "p4Term": "Passive pickupper",
+      "p5": "Regnestykket her ser bort fra, at impedans ændrer sig med frekvensen. Det er netop det, der koster diskant på guitaren.",
+      "caption": "Øvelse: skru på indgangsimpedansen",
+      "senderLabel": "Afsender",
+      "sources": {
+        "200": "Mikrofon, 200 Ω (eksempel)",
+        "100": "Line-udgang, 100 Ω (eksempel)"
+      },
+      "sliderLabel": "Indgangsimpedans (10 Ω til 1 MΩ)",
+      "zOut": "Z ud",
+      "zIn": "Z ind",
+      "reaches": "Når frem",
+      "percent": "{v} %",
+      "good": "Indgangen er mindst ti gange udgangen. Næsten hele spændingen når frem.",
+      "bad": "Indgangen er under ti gange udgangen. En mærkbar del af spændingen går tabt."
+    },
+    "series": {
+      "p1": "{term}: hele signalet løber gennem ét led efter det andet. Ændrer eller muter du et tidligt led, påvirker det alt bagefter. Gain, HPF, EQ og insertet sidder i serie.",
+      "p1Term": "Serie",
+      "p2": "{term}: signalet deles i kopier, der løber hver sin vej og måske blandes sammen igen. Aux sends, direct out og parallel kompression er parallelle veje.",
+      "p2Term": "Parallel",
+      "p3": "En {term} er stedet, hvor parallelle veje lægges sammen. På stereobussen mødes kanalens tørre signal og efterklangen fra returen.",
+      "p3Term": "bus",
+      "p4": "En {subgroup} er en bus, der samler fx alle trommer. En {dca} flytter ikke lyd, den styrer kun faderne på en gruppe kanaler.",
+      "subgroupTerm": "subgruppe",
+      "dcaTerm": "DCA",
+      "caption": "Øvelse: tre måder at tage signalet ud",
+      "modeLabel": "Forbindelse",
+      "modes": {
+        "insert": {
+          "label": "Insert (serie)",
+          "hint": "Ud og ind samme sted. Hele signalet går igennem."
+        },
+        "aux": {
+          "label": "Aux send og return (parallel)",
+          "hint": "En kopi til en effekt, der blandes ind igen."
+        },
+        "direct": {
+          "label": "Direct out (parallel)",
+          "hint": "En kopi af én kanal ud til en optager."
+        }
+      },
+      "unplug": "Træk kablet ud af optageren",
+      "switchOff": "Sluk effekten",
+      "box": {
+        "insert": "KOMPRESSOR",
+        "aux": "RUMKLANG",
+        "direct": "OPTAGER"
+      },
+      "channelIn": "KANAL IND",
+      "bus": "BUS",
+      "onward": "VIDERE I KANALEN",
+      "disconnected": "FRAKOBLET",
+      "off": "SLUKKET",
+      "broken": "BRUDT",
+      "copy": "KOPI",
+      "result": {
+        "insertOff": "Insertet er en seriekobling. Når kompressoren er slukket, kommer der intet tilbage, og resten af kanalen er tavs.",
+        "insertOn": "Hele signalet går ud gennem kompressoren og tilbage i kanalen.",
+        "auxOff": "Det tørre signal fortsætter. Kun efterklangen forsvinder, fordi den kom fra en kopi.",
+        "auxOn": "Det tørre signal går lige igennem. En kopi går til rumklangen, og efterklangen lægges oveni i bussen.",
+        "directOff": "Pulten mærker intet. Direct out tager kun en kopi, så mixet er uændret.",
+        "directOn": "En kopi af kanalen går ud til optageren, uden at afbryde signalet i pulten."
+      }
+    },
+    "phase": {
+      "p1": "{term} er en øjeblikkelig vending af signalet: plus bliver minus. Knappen (Ø) sidder øverst på de fleste kanalstrips.",
+      "p1Term": "Polaritet",
+      "p2": "{term} handler om tid. Står to mikrofoner i forskellig afstand til kilden, kommer lyden frem på forskellige tidspunkter, og bølgerne er forskudt i forhold til hinanden.",
+      "p2Term": "Fase",
+      "p3": "Når to forskudte signaler lægges sammen, kan nogle frekvenser forstærkes og andre udlignes. Polaritetsknappen kan hjælpe, fx med en mikrofon over og under en lilletromme, der ellers peger hver sin vej.",
+      "p4": "Lyd bevæger sig cirka 343 meter i sekundet. 1 meter ekstra afstand giver omkring 3 millisekunders forsinkelse.",
+      "caption": "Øvelse: to mikrofoner på samme kilde",
+      "distanceLabel": "Mic 2 længere væk (cm)",
+      "flipLabel": "Vend polariteten på mic 2",
+      "freqLabel": "Frekvens",
+      "aria": "Summen er {db} dB i forhold til to signaler i fase. {result}",
+      "mic1": "MIC 1",
+      "mic2": "MIC 2",
+      "flipped": ", POLARITET VENDT",
+      "sumLabel": "SUM I BUSSEN",
+      "delay": "Forsinkelse",
+      "phaseDiff": "Faseforskel",
+      "sum": "Sum",
+      "ms": "{v} ms",
+      "deg": "{v}°",
+      "db": "{v} dB",
+      "result": {
+        "cancel": "De to mikrofoner udligner næsten hinanden ved denne frekvens. Lyden bliver tynd eller forsvinder.",
+        "inPhase": "De to mikrofoner er i fase ved denne frekvens og lægges sammen.",
+        "partial": "Delvis udligning. Nogle frekvenser forstærkes, andre dæmpes. Det kaldes kamfilter."
+      }
+    },
+    "digital": {
+      "p1": "På en digital pult bliver signalet til tal lige efter den analoge preamp. Det sker i {ad}. Ved de fysiske udgange bliver det til spænding igen i {da}.",
+      "adTerm": "A/D-konverteren",
+      "daTerm": "D/A-konverteren",
+      "p2": "Digitalt er 0 dBFS loftet. Der findes ingen værdier over. Et signal, der skulle være højere, bliver skåret af, og det lyder grimt med det samme. Derfor holder man god afstand. En almindelig tommelfingerregel er at ligge omkring −18 dBFS i gennemsnit.",
+      "p3": "Konvertering og digital behandling tager lidt tid. Den forsinkelse kaldes {term}, og den kan mærkes i en musikers medhør.",
+      "latencyTerm": "latency",
+      "caption": "Øvelse: analog eller digital kæde",
+      "toggle": "Digital pult",
+      "chainLabel": "Kæden fra mikrofon til højttaler",
+      "chain": {
+        "mic": "Mic",
+        "preamp": "Preamp",
+        "ad": "A/D",
+        "channel": "Kanal og bus",
+        "da": "D/A",
+        "speaker": "Højttaler"
+      },
+      "sliderLabel": "Toppen af signalet i dBFS",
+      "clip": "Klip",
+      "peak": "{v} dBFS",
+      "clipText": "Over 0 dBFS findes ikke. Toppen bliver skåret flad, og forvrængningen er hørbar.",
+      "okText": "Under loftet. Afstanden op til 0 dBFS er dit digitale headroom."
+    }
+  },
+  "trouble": {
+    "q": {
+      "tap": {
+        "title": "Hvor tappes signalet?",
+        "text": "Sangeren vil have mere af sig selv i hovedtelefonerne. Du skruer op for kanal 1's fader. Hjælper det?",
+        "options": {
+          "a": "Ja, alt efter faderen bliver kraftigere",
+          "b": "Nej, medhøret tappes før faderen"
+        },
+        "why": "Medhøret går via aux 2, som er pre-fader. Faderen sidder efter tappet, så den ændrer kun hovedmixet. Skru op for aux 2 i stedet."
+      },
+      "order": {
+        "title": "Hvad sidder før, og hvad sidder efter?",
+        "text": "Du muter kanal 1. Hvad sker der med rumklangen fra kanalen?",
+        "options": {
+          "a": "Den fortsætter, den har sin egen returkanal",
+          "b": "Den forsvinder også"
+        },
+        "why": "Aux 1 tappes efter mute og fader. Når kanalen er muted, kommer der intet til rumklangen, og returen bliver tavs. Medhøret på aux 2 fortsætter, fordi det tappes før mute i denne opstilling."
+      },
+      "gain": {
+        "title": "Er gain-strukturen sund?",
+        "text": "Lyden forvrænger, selvom faderen står lavt. Hvor skal du kigge først?",
+        "options": {
+          "a": "Træk faderen længere ned",
+          "b": "Gain på indgangen",
+          "c": "Rumklangens return"
+        },
+        "why": "Forvrængningen opstår tidligt i kæden, hvor gain er for højt. Alt efter det punkt får det forvrængede signal, så faderen kan kun gøre det svagere, ikke rent."
+      }
+    },
+    "correct": "Rigtigt. {why}",
+    "wrong": "Ikke helt. {why}",
+    "answerLabel": "Dit svar på spørgsmål {n}",
+    "tryButton": "Prøv det i diagrammet"
+  }
+}

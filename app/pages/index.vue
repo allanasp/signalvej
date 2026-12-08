@@ -4,6 +4,12 @@ import type { TryOut } from '~/components/TroubleShoot.vue'
 import { DEFAULT_RIG, THEORY_NAME, gainState } from '~/data/rig'
 import { computeFlow, walkOrder } from '~/data/engine'
 
+const SITE = 'https://signalvej.allanasp.dk'
+const REPO = 'https://github.com/allanasp/signalvej'
+
+const { t, tm, rt, locale } = useI18n()
+const { theoryName } = useText()
+const switchLocalePath = useSwitchLocalePath()
 const reduced = useReducedMotion()
 const { board, byId, move, loadPreset } = useBoard()
 
@@ -18,16 +24,17 @@ const steps = computed(() => walkOrder(board.value))
 const node = computed(() => byId.value.get(selected.value) ?? board.value.nodes[0] ?? null)
 const has = (id: string) => byId.value.has(id)
 
-const VIEWS: { id: ViewMode, label: string }[] = [
-  { id: 'all', label: 'Hele vejen' },
-  { id: 'insert', label: 'Kun insert' },
-  { id: 'send', label: 'Kun send og return' },
-]
-const NORMALS = [
-  { value: 'half', label: 'Half-normalled', hint: 'Et stik i øverste jack tager en kopi' },
-  { value: 'full', label: 'Fuldt normalled', hint: 'Et stik i en af dem bryder forbindelsen' },
-]
-const THEORY_TABS = (Object.keys(THEORY_NAME) as TheoryId[]).map(id => ({ id, label: THEORY_NAME[id] }))
+const VIEWS = computed<{ id: ViewMode, label: string }[]>(() => [
+  { id: 'all', label: t('page.views.all') },
+  { id: 'insert', label: t('page.views.insert') },
+  { id: 'send', label: t('page.views.send') },
+])
+const NORMALS = computed(() => [
+  { value: 'half', label: t('page.normals.half'), hint: t('page.normals.halfHint') },
+  { value: 'full', label: t('page.normals.full'), hint: t('page.normals.fullHint') },
+])
+const THEORY_TABS = computed(() => (Object.keys(THEORY_NAME) as TheoryId[]).map(id => ({ id, label: theoryName(id) })))
+const other = computed(() => (locale.value === 'da' ? 'en' : 'da'))
 
 function step(delta: number) {
   const list = steps.value
@@ -47,17 +54,17 @@ function openTheory(id: TheoryId) {
 
 const notice = ref('')
 
-function tryOut(t: TryOut) {
+function tryOut(setup: TryOut) {
   /* The questions are about the studio preset. If its units are gone, it is loaded again */
-  const needed = ['in', 'mute', 'fader', 'aux1', 'aux2', t.select]
+  const needed = ['in', 'mute', 'fader', 'aux1', 'aux2', setup.select]
   notice.value = ''
   if (board.value.preset !== 'studie' || !needed.every(has)) {
     loadPreset('studie')
-    notice.value = 'Studiepresettet er indlæst igen, så opgaven kan vises.'
+    notice.value = t('page.presetReloaded')
   }
-  Object.assign(rig, t.rig)
-  view.value = t.view
-  selected.value = t.select
+  Object.assign(rig, setup.rig)
+  view.value = setup.view
+  selected.value = setup.select
   playing.value = true
   nextTick(() => document.getElementById('tavle')?.scrollIntoView({ behavior: reduced.value ? 'auto' : 'smooth', block: 'start' }))
 }
@@ -71,87 +78,142 @@ function reset() {
 const status = computed(() => {
   const parts: string[] = []
   if (has('pb')) {
-    if (!rig.cable) parts.push('Intet patchkabel. Signalet går via normallen til preamp 1.')
-    else if (rig.normal === 'half') parts.push('Patchkabel i, half-normalled. Signalet deles til preamp 1 og preamp 2.')
-    else parts.push('Patchkabel i, fuldt normalled. Forbindelsen til preamp 1 er brudt, og alt efter den er tavst.')
+    if (!rig.cable) parts.push(t('page.status.noCable'))
+    else if (rig.normal === 'half') parts.push(t('page.status.half'))
+    else parts.push(t('page.status.full'))
   }
-  if (has('mute') && rig.mute) parts.push('Kanal 1 er muted.')
-  else if (has('fader') && rig.fader === 0) parts.push('Faderen er helt nede.')
+  if (has('mute') && rig.mute) parts.push(t('page.status.muted'))
+  else if (has('fader') && rig.fader === 0) parts.push(t('page.status.faderDown'))
   const g = gainState(rig.gain)
-  if (has('in') && g === 'klip') parts.push('Gain er for højt, signalet klipper.')
-  if (has('in') && g === 'lav') parts.push('Gain er for lavt, støjen fylder.')
+  if (has('in') && g === 'klip') parts.push(t('page.status.clip'))
+  if (has('in') && g === 'lav') parts.push(t('page.status.low'))
   const w = flow.value.warnings.size
-  if (w) parts.push(`${w} ${w === 1 ? 'enhed får' : 'enheder får'} et niveau, der ikke passer.`)
+  if (w) parts.push(t('page.status.warnings', { n: w }, w))
   return parts.join(' ')
 })
 
 const silentCount = computed(() => board.value.nodes.filter(n => n.role === 'sink' && !flow.value.live.has(n.id)).length)
 
-useHead({ title: 'Signalvej · lær signalveje i studiet' })
+/* ---------- SEO: one head per language ---------- */
+
+const pageUrl = computed(() => (locale.value === 'da' ? SITE : `${SITE}/en`))
+const ogImage = computed(() => `${SITE}/og-${locale.value}.png`)
+const i18nHead = useLocaleHead({ dir: false, lang: true, seo: true })
+
+useHead(() => ({
+  htmlAttrs: { lang: i18nHead.value.htmlAttrs?.lang },
+  link: [
+    /* hreflang alternates from the i18n module; canonical is set here so it is always the full address */
+    ...(i18nHead.value.link ?? []).filter(l => l.rel !== 'canonical'),
+    { rel: 'canonical', href: pageUrl.value },
+  ],
+  meta: [...(i18nHead.value.meta ?? [])],
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'LearningResource',
+      'name': t('meta.learningName'),
+      'description': t('meta.description'),
+      'url': pageUrl.value,
+      'inLanguage': locale.value === 'da' ? 'da-DK' : 'en-GB',
+      'image': ogImage.value,
+      'learningResourceType': ['Interactive resource', 'Simulation'],
+      'educationalLevel': 'Beginner',
+      'interactivityType': 'active',
+      'isAccessibleForFree': true,
+      'teaches': (tm('meta.about') as unknown[]).map(x => rt(x as Parameters<typeof rt>[0])),
+      'author': { '@type': 'Person', 'name': 'Allan Asp', 'url': 'https://www.allanasp.dk' },
+      'license': 'https://opensource.org/licenses/MIT',
+      'isBasedOn': REPO,
+    }),
+  }],
+}))
+
+useSeoMeta({
+  title: () => t('meta.title'),
+  description: () => t('meta.description'),
+  ogTitle: () => t('meta.title'),
+  ogDescription: () => t('meta.description'),
+  ogType: 'website',
+  ogUrl: () => pageUrl.value,
+  ogSiteName: 'Signalvej',
+  ogImage: () => ogImage.value,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: () => t('meta.ogAlt'),
+  twitterCard: 'summary_large_image',
+  twitterTitle: () => t('meta.title'),
+  twitterDescription: () => t('meta.description'),
+  twitterImage: () => ogImage.value,
+})
 </script>
 
 <template>
   <div class="page">
-    <GTSkipLink href="#tavle">Gå til signalvejen</GTSkipLink>
+    <a class="skip" href="#tavle">{{ t('page.skip') }}</a>
 
     <header class="head">
       <div class="head-text">
-        <p class="kicker">Lab · undervisning</p>
+        <div class="topline">
+          <p class="kicker">{{ t('page.kicker') }}</p>
+          <NuxtLink class="lang" :to="switchLocalePath(other)" :hreflang="other" :lang="other" :aria-label="t('page.langSwitchLabel')">
+            {{ t('page.langSwitch') }}
+          </NuxtLink>
+        </div>
         <h1 class="title">Signalvej</h1>
-        <p class="lead">
-          Følg lyden fra mikrofonen gennem stageboks, patchbay og kanalstrip ud til højttalerne og musikerens hovedtelefoner.
-          Klik på en enhed for at se, hvad der sker med signalet, og hvilket niveau det har før og efter.
-          Opstillingen er en preset: tilføj dine egne enheder, træk dem rundt, og læg kablerne, som du vil.
-        </p>
+        <p class="lead">{{ t('page.lead') }}</p>
       </div>
-      <RackHero class="head-3d" />
+      <ClientOnly>
+        <RackHero class="head-3d" />
+      </ClientOnly>
     </header>
 
     <main>
       <section id="tavle" class="board-section" aria-labelledby="tavle-title">
-        <h2 id="tavle-title" class="sr-only">Signalvejen</h2>
+        <h2 id="tavle-title" class="sr-only">{{ t('page.boardTitle') }}</h2>
 
-        <div class="controls">
-          <div class="control-group">
-            <GTButton :variant="playing ? 'secondary' : 'primary'" :aria-pressed="playing" @click="playing = !playing">
-              {{ playing ? 'Stop signal' : 'Afspil signal' }}
-            </GTButton>
-            <div class="seg" role="group" aria-label="Vis">
-              <span class="seg-label">Vis</span>
-              <GTButton
-                v-for="v in VIEWS"
-                :key="v.id"
-                size="sm"
-                :variant="view === v.id ? 'primary' : 'outlined'"
-                :aria-pressed="view === v.id"
-                @click="view = v.id"
-              >
-                {{ v.label }}
+        <ClientOnly>
+          <div class="controls">
+            <div class="control-group">
+              <GTButton :variant="playing ? 'secondary' : 'primary'" :aria-pressed="playing" @click="playing = !playing">
+                {{ playing ? t('page.stop') : t('page.play') }}
               </GTButton>
+              <div class="seg" role="group" :aria-label="t('page.view')">
+                <span class="seg-label">{{ t('page.view') }}</span>
+                <GTButton
+                  v-for="v in VIEWS"
+                  :key="v.id"
+                  size="sm"
+                  :variant="view === v.id ? 'primary' : 'outlined'"
+                  :aria-pressed="view === v.id"
+                  @click="view = v.id"
+                >
+                  {{ v.label }}
+                </GTButton>
+              </div>
             </div>
+
+            <fieldset v-if="has('pb')" class="control-group">
+              <legend>{{ t('page.patchbay') }}</legend>
+              <GTToggle v-model="rig.cable" :label="t('page.cable')" />
+              <GTRadioGroup v-model="rig.normal" name="normal" :label="t('page.normalling')" :options="NORMALS" />
+            </fieldset>
+
+            <fieldset v-if="has('in') || has('fader') || has('mute')" class="control-group">
+              <legend>{{ t('page.channel') }}</legend>
+              <GTSlider v-if="has('in')" v-model="rig.gain" :min="0" :max="100" :step="1" :label="t('page.gain')" show-value />
+              <GTSlider v-if="has('fader')" v-model="rig.fader" :min="0" :max="100" :step="1" :label="t('page.fader')" show-value />
+              <GTToggle v-if="has('mute')" v-model="rig.mute" :label="t('page.mute')" />
+              <GTButton variant="unstyled" size="sm" class="reset" @click="reset">{{ t('page.reset') }}</GTButton>
+            </fieldset>
           </div>
 
-          <fieldset v-if="has('pb')" class="control-group">
-            <legend>Patchbay</legend>
-            <GTToggle v-model="rig.cable" label="Patchkabel fra stageboks 1 til preamp 2" />
-            <GTRadioGroup v-model="rig.normal" name="normal" label="Normalling" :options="NORMALS" />
-          </fieldset>
+          <p class="sr-only" aria-live="polite">{{ status }}</p>
+          <p v-if="notice" class="note" role="status">{{ notice }}</p>
 
-          <fieldset v-if="has('in') || has('fader') || has('mute')" class="control-group">
-            <legend>Kanal 1</legend>
-            <GTSlider v-if="has('in')" v-model="rig.gain" :min="0" :max="100" :step="1" label="Gain" show-value />
-            <GTSlider v-if="has('fader')" v-model="rig.fader" :min="0" :max="100" :step="1" label="Fader" show-value />
-            <GTToggle v-if="has('mute')" v-model="rig.mute" label="Mute" />
-            <GTButton variant="unstyled" size="sm" class="reset" @click="reset">Nulstil</GTButton>
-          </fieldset>
-        </div>
-
-        <p class="sr-only" aria-live="polite">{{ status }}</p>
-        <p v-if="notice" class="note" role="status">{{ notice }}</p>
-
-        <div class="stage">
-          <div class="board-wrap" tabindex="0" role="region" aria-label="Diagram over signalvejen. Træk enhederne for at flytte dem. Rul vandret på små skærme.">
-            <ClientOnly>
+          <div class="stage">
+            <div class="board-wrap" tabindex="0" role="region" :aria-label="t('page.region')">
               <SignalBoard
                 :board="board"
                 :flow="flow"
@@ -163,64 +225,83 @@ useHead({ title: 'Signalvej · lær signalveje i studiet' })
                 @select="selected = $event"
                 @move="move"
               />
-              <template #fallback>
-                <div class="board-fallback">Tegner signalvejen …</div>
-              </template>
-            </ClientOnly>
+            </div>
+            <UnitPanel
+              v-if="node"
+              class="panel"
+              :node="node"
+              :flow="flow"
+              :steps="steps"
+              :reduced="reduced"
+              @step="step"
+              @theory="openTheory"
+              @select="selected = $event"
+            />
           </div>
-          <UnitPanel
-            v-if="node"
-            class="panel"
-            :node="node"
-            :flow="flow"
-            :steps="steps"
-            :reduced="reduced"
-            @step="step"
-            @theory="openTheory"
-            @select="selected = $event"
-          />
-        </div>
 
-        <ul class="legend" aria-label="Signaturer">
-          <li><span class="sym sym--dry" aria-hidden="true" />Tørt signal</li>
-          <li><span class="sym sym--pre" aria-hidden="true" />Pre-fader kopi til medhør</li>
-          <li><span class="sym sym--post" aria-hidden="true" />Post-fader kopi til rumklang</li>
-          <li><span class="sym sym--wet" aria-hidden="true" />Efterklang</li>
-          <li><span class="sym sym--patch" aria-hidden="true" />Patchkabel</li>
-          <li><span class="sym sym--dead" aria-hidden="true" />Stiplet linje: intet signal</li>
-          <li><span class="sym sym--warn" aria-hidden="true" />Stiplet ramme og NIVEAU!: forkert niveau</li>
-          <li v-if="silentCount > 0" class="legend-note">{{ silentCount }} {{ silentCount === 1 ? 'udgang er' : 'udgange er' }} tavse lige nu. Se TAVS på enhederne.</li>
-        </ul>
-        <section class="build" aria-labelledby="byg-title">
-          <h3 id="byg-title" class="h3">Byg videre på tavlen</h3>
-          <AddUnit @added="selected = $event" />
-        </section>
-        <p v-if="reduced" class="note">Animationer er slået fra, fordi din computer beder om mindre bevægelse. Afspil viser i stedet pile på de kabler, der har signal.</p>
+          <ul class="legend" :aria-label="t('page.legend.label')">
+            <li><span class="sym sym--dry" aria-hidden="true" />{{ t('page.legend.dry') }}</li>
+            <li><span class="sym sym--pre" aria-hidden="true" />{{ t('page.legend.pre') }}</li>
+            <li><span class="sym sym--post" aria-hidden="true" />{{ t('page.legend.post') }}</li>
+            <li><span class="sym sym--wet" aria-hidden="true" />{{ t('page.legend.wet') }}</li>
+            <li><span class="sym sym--patch" aria-hidden="true" />{{ t('page.legend.patch') }}</li>
+            <li><span class="sym sym--dead" aria-hidden="true" />{{ t('page.legend.dead') }}</li>
+            <li><span class="sym sym--warn" aria-hidden="true" />{{ t('page.legend.warn') }}</li>
+            <li v-if="silentCount > 0" class="legend-note">{{ t('page.legend.silent', { n: silentCount }, silentCount) }}</li>
+          </ul>
+          <section class="build" aria-labelledby="byg-title">
+            <h3 id="byg-title" class="h3">{{ t('page.build') }}</h3>
+            <AddUnit @added="selected = $event" />
+          </section>
+          <p v-if="reduced" class="note">{{ t('page.reduced') }}</p>
+
+          <template #fallback>
+            <div class="board-fallback">{{ t('page.loading') }}</div>
+          </template>
+        </ClientOnly>
       </section>
 
       <section class="section" aria-labelledby="fejl-title">
-        <h2 id="fejl-title" class="h2">Fejlsøgning fra tavlen</h2>
-        <p class="section-lead">Tre spørgsmål, der løser de fleste problemer. Svar, og prøv det bagefter i diagrammet.</p>
-        <TroubleShoot @try="tryOut" />
+        <h2 id="fejl-title" class="h2">{{ t('page.troubleTitle') }}</h2>
+        <p class="section-lead">{{ t('page.troubleLead') }}</p>
+        <ClientOnly>
+          <TroubleShoot @try="tryOut" />
+        </ClientOnly>
       </section>
 
       <section id="teori" class="section" aria-labelledby="teori-title">
-        <h2 id="teori-title" class="h2">Teori</h2>
-        <GTTabs v-model="theoryTab" :tabs="THEORY_TABS" aria-label="Teoriemner">
-          <GTTabPanel id="niveauer"><TheoryLevels /></GTTabPanel>
-          <GTTabPanel id="decibel"><TheoryDecibel /></GTTabPanel>
-          <GTTabPanel id="balanceret"><TheoryBalanced /></GTTabPanel>
-          <GTTabPanel id="impedans"><TheoryImpedance /></GTTabPanel>
-          <GTTabPanel id="serie"><TheorySeries /></GTTabPanel>
-          <GTTabPanel id="fase"><TheoryPhase /></GTTabPanel>
-          <GTTabPanel id="digital"><TheoryDigital /></GTTabPanel>
-        </GTTabs>
+        <h2 id="teori-title" class="h2">{{ t('page.theoryTitle') }}</h2>
+        <ClientOnly>
+          <GTTabs v-model="theoryTab" :tabs="THEORY_TABS" :aria-label="t('page.theoryTabs')">
+            <GTTabPanel id="niveauer"><TheoryLevels /></GTTabPanel>
+            <GTTabPanel id="decibel"><TheoryDecibel /></GTTabPanel>
+            <GTTabPanel id="balanceret"><TheoryBalanced /></GTTabPanel>
+            <GTTabPanel id="impedans"><TheoryImpedance /></GTTabPanel>
+            <GTTabPanel id="serie"><TheorySeries /></GTTabPanel>
+            <GTTabPanel id="fase"><TheoryPhase /></GTTabPanel>
+            <GTTabPanel id="digital"><TheoryDigital /></GTTabPanel>
+          </GTTabs>
+          <template #fallback>
+            <ul class="topics">
+              <li v-for="tab in THEORY_TABS" :key="tab.id">{{ tab.label }}</li>
+            </ul>
+          </template>
+        </ClientOnly>
       </section>
     </main>
 
     <footer class="foot">
-      <p>Pulte er forskellige. Signalvej følger én almindelig rækkefølge i kanalen, og den øverste jack i patchbayen følger den almindelige konvention for half-normalled.</p>
-      <p>Et Lab-projekt fra allanasp.dk. Bruger samme datamodel for udstyr og stik som Patchbay.</p>
+      <section class="issues" aria-labelledby="issues-title">
+        <h2 id="issues-title" class="h3">{{ t('page.foot.issuesTitle') }}</h2>
+        <p>{{ t('page.foot.issuesLead') }}</p>
+        <ul class="issue-links">
+          <li><a :href="`${REPO}/issues/new?template=fejl.yml`" rel="noopener" target="_blank">{{ t('page.foot.bug') }}</a></li>
+          <li><a :href="`${REPO}/issues/new?template=forslag.yml`" rel="noopener" target="_blank">{{ t('page.foot.feature') }}</a></li>
+          <li><a :href="REPO" rel="noopener" target="_blank">{{ t('page.foot.source') }}</a></li>
+        </ul>
+      </section>
+      <p>{{ t('page.foot.convention') }}</p>
+      <p>{{ t('page.foot.lab') }}</p>
     </footer>
   </div>
 </template>
@@ -240,6 +321,35 @@ useHead({ title: 'Signalvej · lær signalveje i studiet' })
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-lg);
+}
+
+.skip {
+  position: absolute;
+  left: var(--space-md);
+  top: -4rem;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--sv-signal);
+  color: #0a0a09;
+  z-index: 10;
+}
+
+.skip:focus {
+  top: var(--space-md);
+}
+
+.topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.lang {
+  font-family: 'Staatliches', sans-serif;
+  letter-spacing: 0.12em;
+  color: var(--sv-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .head-text {
@@ -490,5 +600,38 @@ main {
 
 .foot p {
   margin: 0 0 var(--space-xs);
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-lg);
+  color: var(--sv-ink-2);
+}
+
+.issue-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+}
+
+.issue-links a {
+  color: var(--sv-ink);
+  font-size: 1.0625rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.issue-links a:hover {
+  color: var(--sv-signal);
+}
+
+.topics {
+  margin: 0;
+  color: var(--sv-ink-2);
 }
 </style>

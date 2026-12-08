@@ -1,0 +1,286 @@
+{
+  "theory": {
+    "levels": {
+      "p1": "Before the desk can process the signal, every source has to be brought up to the same operating level. That is the job of the preamp and the gain control.",
+      "p2": "Level here means the electrical voltage in the cable. It is not the same as how loud it sounds in the room.",
+      "ladderLabel": "The level ladder, from strongest to weakest. The bars show the order, not the actual values",
+      "ladder": {
+        "speaker": {
+          "name": "Speaker level",
+          "text": "From a power amplifier to passive speakers. High voltage and real current."
+        },
+        "line": {
+          "name": "Line level",
+          "text": "Professional gear runs at around +4 dBu (about 1.23 V), consumer gear at around −10 dBV (about 0.32 V)."
+        },
+        "inst": {
+          "name": "Instrument level",
+          "text": "From a passive electric guitar or bass. Higher than mic level, lower than line level."
+        },
+        "mic": {
+          "name": "Mic level",
+          "text": "A few millivolts."
+        }
+      },
+      "caption": "Exercise: what goes with what?",
+      "sourceLabel": "Source",
+      "inputLabel": "Input",
+      "sources": {
+        "mic": "Microphone",
+        "inst": "Passive electric guitar",
+        "line": "Synth or audio interface (line out)",
+        "speaker": "Power amplifier speaker output"
+      },
+      "inputs": {
+        "mic": "Mic input (XLR with preamp)",
+        "hiz": "Hi-Z input or DI box",
+        "line": "Line input"
+      },
+      "mark": {
+        "ja": "✓ Matches",
+        "nej": "✗ Does not match",
+        "fare": "⚠ Dangerous"
+      },
+      "verdicts": {
+        "mic": {
+          "mic": "Matches. The preamp raises those few millivolts up to line level.",
+          "hiz": "Wrong input. The microphone needs a preamp with enough gain and, if required, phantom power.",
+          "line": "Too weak. The line input expects around one volt, so you get almost nothing, and plenty of noise when you turn it up."
+        },
+        "inst": {
+          "mic": "Works poorly. The input impedance is too low for a passive pickup, so the treble disappears. Use a DI box.",
+          "hiz": "Matches. The high input impedance does not load the pickup.",
+          "line": "Too weak, and the impedance is too low. The guitar sounds dull and weak."
+        },
+        "line": {
+          "mic": "Too hot for a mic input without a pad. The preamp clips. Use the line input or a pad.",
+          "hiz": "It may work, but a DI is built for instruments. The line input is the right place.",
+          "line": "Matches. Both ends speak line level."
+        },
+        "speaker": {
+          "mic": "Never. Speaker level can damage the input.",
+          "hiz": "Never. Speaker level can damage the input.",
+          "line": "Never. Speaker level can damage the input."
+        }
+      }
+    },
+    "decibel": {
+      "p1Strong": "dB is a ratio.",
+      "p1": "It says how much bigger or smaller one thing is than another. Only with a letter after it does it get a fixed reference.",
+      "refs": {
+        "dbu": "voltage measured against 0.775 V.",
+        "dbv": "voltage measured against 1 V.",
+        "dbfs": "the digital scale, where 0 dBFS is the ceiling. Everything sits below it, so the numbers are negative."
+      },
+      "p3": "+6 dB is roughly double the voltage. +20 dB is ten times the voltage. +10 dB is, roughly speaking, heard as twice as loud.",
+      "p4": "{headroom} is the distance in dB from the operating level up to the point where the signal clips. {gainStaging} means setting each stage so the signal neither drowns in noise nor hits the ceiling.",
+      "headroomTerm": "Headroom",
+      "gainStagingTerm": "Gain staging",
+      "caption": "Exercise: raise a 2 mV mic signal",
+      "sliderLabel": "Gain in dB",
+      "gain": "Gain",
+      "voltageOut": "Output voltage",
+      "level": "Level",
+      "headroom": "Headroom",
+      "none": "None",
+      "db": "{v} dB",
+      "dbu": "{v} dBu",
+      "mv": "{v} mV",
+      "volts": "{v} V",
+      "clipMark": "Clip",
+      "stateLabel": {
+        "lav": "Too low",
+        "sund": "Healthy",
+        "klip": "Clipping"
+      },
+      "stateText": {
+        "lav": "Not enough gain. The signal sits low, and when you turn it up later, the noise comes up with it.",
+        "sund": "Healthy. The signal sits around line level with room for peaks.",
+        "klip": "Clipping. The signal hits the ceiling and distorts. No fader further down the chain can remove that."
+      },
+      "note": "The gear in this example clips at +{clip} dBu. That figure differs from one device to the next."
+    },
+    "balanced": {
+      "p1": "A {term} connection has three conductors: hot, cold and screen. On XLR, pin 1 is the screen, pin 2 is hot and pin 3 is cold. A TRS jack can also be balanced.",
+      "p1Term": "balanced",
+      "p2": "The signal is sent on hot and inverted on cold. Noise that hits the cable along the way lands equally on both conductors. The receiver subtracts cold from hot: the signal remains and the noise cancels out. This is called common-mode rejection.",
+      "p3": "An {term} connection (TS jack, phono) has no cold conductor. The noise stays in the signal, so it is more vulnerable on long cable runs.",
+      "p3Term": "unbalanced",
+      "p4": "{term} when two devices, each with its own power supply, are connected, the ground can form a loop that causes hum at 50 Hz. A DI box with a ground lift can break the ground connection. A DI box also turns an unbalanced, high-impedance instrument signal into a balanced, low-impedance one.",
+      "p4Term": "Hum from ground loops:",
+      "p5": "48 V phantom power is sent on pins 2 and 3 relative to pin 1, so the condenser microphone is powered through the same cable.",
+      "caption": "Exercise: send noise through the cable",
+      "toggle": "Balanced connection",
+      "noiseLabel": "Noise on the cable",
+      "ariaBalanced": "Balanced: the noise is identical on hot and cold and disappears in the receiver",
+      "ariaUnbalanced": "Unbalanced: the noise stays in the signal coming out of the receiver",
+      "hot": "HOT (PIN 2)",
+      "coldInverted": "COLD (PIN 3), INVERTED",
+      "noCold": "NO COLD, GROUND ONLY",
+      "out": "OUT OF THE RECEIVER",
+      "resultBalanced": "The noise is identical on hot and cold, so it cancels out in the receiver. Only the signal remains.",
+      "resultUnbalanced": "Without a cold conductor, the receiver cannot separate out the noise. It stays in the signal."
+    },
+    "impedance": {
+      "p1": "{term} is resistance to alternating current, measured in ohms (Ω).",
+      "p1Term": "Impedance",
+      "p2": "In audio gear you want as much of the voltage as possible to get through. That is why the receiving input impedance must be much higher than the sending output impedance. The rule of thumb is at least ten times. This is called bridging, or voltage matching.",
+      "p3": "The output and the input act as a voltage divider: the share that gets through is",
+      "subIn": "in",
+      "subOut": "out",
+      "p4": "{term} have a high output impedance. If they meet an input that is too low, they lose both level and treble. That is why you use a Hi-Z input or a DI box.",
+      "p4Term": "Passive pickups",
+      "p5": "The calculation here ignores the fact that impedance changes with frequency. That is exactly what costs the guitar its treble.",
+      "caption": "Exercise: adjust the input impedance",
+      "senderLabel": "Source",
+      "sources": {
+        "200": "Microphone, 200 Ω (example)",
+        "100": "Line output, 100 Ω (example)"
+      },
+      "sliderLabel": "Input impedance (10 Ω to 1 MΩ)",
+      "zOut": "Z out",
+      "zIn": "Z in",
+      "reaches": "Gets through",
+      "percent": "{v}%",
+      "good": "The input is at least ten times the output. Almost all of the voltage gets through.",
+      "bad": "The input is less than ten times the output. A noticeable part of the voltage is lost."
+    },
+    "series": {
+      "p1": "{term}: the whole signal runs through one stage after another. If you change or mute an early stage, it affects everything after it. Gain, HPF, EQ and the insert sit in series.",
+      "p1Term": "Series",
+      "p2": "{term}: the signal is split into copies that each take their own route and may be mixed back together. Aux sends, direct outs and parallel compression are parallel paths.",
+      "p2Term": "Parallel",
+      "p3": "A {term} is where parallel paths are summed. On the stereo bus, the channel's dry signal meets the reverb from the return.",
+      "p3Term": "bus",
+      "p4": "A {subgroup} is a bus that gathers, for example, all the drums. A {dca} does not carry any audio, it only controls the faders of a group of channels.",
+      "subgroupTerm": "subgroup",
+      "dcaTerm": "DCA",
+      "caption": "Exercise: three ways to take the signal out",
+      "modeLabel": "Connection",
+      "modes": {
+        "insert": {
+          "label": "Insert (series)",
+          "hint": "Out and back in at the same point. The whole signal passes through."
+        },
+        "aux": {
+          "label": "Aux send and return (parallel)",
+          "hint": "A copy goes to an effect and is mixed back in."
+        },
+        "direct": {
+          "label": "Direct out (parallel)",
+          "hint": "A copy of one channel goes out to a recorder."
+        }
+      },
+      "unplug": "Unplug the cable from the recorder",
+      "switchOff": "Switch off the effect",
+      "box": {
+        "insert": "COMPRESSOR",
+        "aux": "REVERB",
+        "direct": "RECORDER"
+      },
+      "channelIn": "CHANNEL IN",
+      "bus": "BUS",
+      "onward": "ON THROUGH THE CHANNEL",
+      "disconnected": "DISCONNECTED",
+      "off": "OFF",
+      "broken": "BROKEN",
+      "copy": "COPY",
+      "result": {
+        "insertOff": "The insert is a series connection. When the compressor is switched off, nothing comes back and the rest of the channel is silent.",
+        "insertOn": "The whole signal goes out through the compressor and back into the channel.",
+        "auxOff": "The dry signal carries on. Only the reverb disappears, because it came from a copy.",
+        "auxOn": "The dry signal goes straight through. A copy goes to the reverb, and the reverb is added on top in the bus.",
+        "directOff": "The desk notices nothing. The direct out only takes a copy, so the mix is unchanged.",
+        "directOn": "A copy of the channel goes out to the recorder without interrupting the signal in the desk."
+      }
+    },
+    "phase": {
+      "p1": "{term} is an instant inversion of the signal: plus becomes minus. The button (Ø) sits at the top of most channel strips.",
+      "p1Term": "Polarity",
+      "p2": "{term} is about time. If two microphones are at different distances from the source, the sound arrives at different moments and the waves are offset from each other.",
+      "p2Term": "Phase",
+      "p3": "When two offset signals are summed, some frequencies can be reinforced and others cancelled. The polarity button can help, for example with one microphone above and one below a snare drum, which would otherwise face opposite ways.",
+      "p4": "Sound travels at about 343 metres per second. 1 metre of extra distance gives around 3 milliseconds of delay.",
+      "caption": "Exercise: two microphones on the same source",
+      "distanceLabel": "Mic 2 further away (cm)",
+      "flipLabel": "Flip the polarity of mic 2",
+      "freqLabel": "Frequency",
+      "aria": "The sum is {db} dB relative to two signals in phase. {result}",
+      "mic1": "MIC 1",
+      "mic2": "MIC 2",
+      "flipped": ", POLARITY FLIPPED",
+      "sumLabel": "SUM IN THE BUS",
+      "delay": "Delay",
+      "phaseDiff": "Phase difference",
+      "sum": "Sum",
+      "ms": "{v} ms",
+      "deg": "{v}°",
+      "db": "{v} dB",
+      "result": {
+        "cancel": "The two microphones almost cancel each other out at this frequency. The sound gets thin or disappears.",
+        "inPhase": "The two microphones are in phase at this frequency and add together.",
+        "partial": "Partial cancellation. Some frequencies are boosted, others are attenuated. This is called comb filtering."
+      }
+    },
+    "digital": {
+      "p1": "On a digital desk, the signal becomes numbers right after the analogue preamp. That happens in the {ad}. At the physical outputs it becomes voltage again in the {da}.",
+      "adTerm": "A/D converter",
+      "daTerm": "D/A converter",
+      "p2": "In the digital domain, 0 dBFS is the ceiling. There are no values above it. A signal that should have been higher is cut off, and it sounds ugly straight away. That is why you keep a good margin. A common rule of thumb is to average around −18 dBFS.",
+      "p3": "Conversion and digital processing take a little time. That delay is called {term}, and a musician can notice it in their monitor mix.",
+      "latencyTerm": "latency",
+      "caption": "Exercise: analogue or digital chain",
+      "toggle": "Digital desk",
+      "chainLabel": "The chain from microphone to speaker",
+      "chain": {
+        "mic": "Mic",
+        "preamp": "Preamp",
+        "ad": "A/D",
+        "channel": "Channel and bus",
+        "da": "D/A",
+        "speaker": "Speaker"
+      },
+      "sliderLabel": "Signal peak in dBFS",
+      "clip": "Clip",
+      "peak": "{v} dBFS",
+      "clipText": "There is nothing above 0 dBFS. The peak is clipped flat, and the distortion is audible.",
+      "okText": "Below the ceiling. The distance up to 0 dBFS is your digital headroom."
+    }
+  },
+  "trouble": {
+    "q": {
+      "tap": {
+        "title": "Where is the signal tapped?",
+        "text": "The singer wants more of their own voice in the headphones. You push up the channel 1 fader. Does that help?",
+        "options": {
+          "a": "Yes, everything after the fader gets louder",
+          "b": "No, the monitor mix is tapped before the fader"
+        },
+        "why": "The monitor mix goes via aux 2, which is pre-fader. The fader sits after the tap point, so it only changes the main mix. Turn up aux 2 instead."
+      },
+      "order": {
+        "title": "What comes before, and what comes after?",
+        "text": "You mute channel 1. What happens to the reverb from that channel?",
+        "options": {
+          "a": "It carries on, it has its own return channel",
+          "b": "It disappears too"
+        },
+        "why": "Aux 1 is tapped after the mute and the fader. When the channel is muted, nothing reaches the reverb, and the return goes silent. The monitor mix on aux 2 carries on, because in this setup it is tapped before the mute."
+      },
+      "gain": {
+        "title": "Is the gain staging healthy?",
+        "text": "The sound distorts even though the fader is low. Where should you look first?",
+        "options": {
+          "a": "Pull the fader further down",
+          "b": "Gain at the input",
+          "c": "The reverb return"
+        },
+        "why": "The distortion happens early in the chain, where the gain is too high. Everything after that point gets the distorted signal, so the fader can only make it quieter, not clean."
+      }
+    },
+    "correct": "Correct. {why}",
+    "wrong": "Not quite. {why}",
+    "answerLabel": "Your answer to question {n}",
+    "tryButton": "Try it in the diagram"
+  }
+}
