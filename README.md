@@ -22,7 +22,7 @@ Med `prefers-reduced-motion` står alt stille, og Afspil viser pile på de kable
 
 - Hele siden findes på dansk (`/`) og engelsk (`/en`) med `@nuxtjs/i18n`. Teksterne ligger i `i18n/locales/`. Engelske navne på enheder og presets ligger i `app/data/text.en.ts`.
 - Begge sider prerendres med egen titel, beskrivelse, canonical (`https://signalvej.allanasp.dk`), hreflang, Open Graph billede (`public/og-da.png`, `public/og-en.png`) og JSON-LD (`LearningResource`). `public/sitemap.xml` har begge sprog. Billederne laves med `scripts/og/render.sh`.
-- Matomo kører uden cookies og respekterer Do Not Track (`app/plugins/matomo.client.ts`). `SITE_ID` er tom og markeret `[MANGLER]`, så der måles ikke noget, før den er sat.
+- Matomo kører uden cookies og respekterer Do Not Track (`app/plugins/matomo.client.ts`). Siden deler site 3 med allanasp.dk, og domænet sættes foran sidetitlen, så sider fra forskellige subdomæner holdes adskilt.
 - Fejl og ønsker skrives som issues på GitHub. Linkene står i bunden af siden.
 
 ## Faglige forbehold

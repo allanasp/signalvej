@@ -8,8 +8,8 @@
  */
 const MATOMO_URL = 'https://matomo.30blackbirds.com/'
 
-/* [MANGLER] Signalvej's own site id in Matomo. Allan creates the site, then the id goes here. Until then nothing is sent */
-const SITE_ID = ''
+/* The same Matomo site as allanasp.dk. Titles carry the host name, so pages with the same path on different subdomains stay apart */
+const SITE_ID = '3'
 
 type MatomoCommand = [string, ...unknown[]]
 
@@ -25,11 +25,13 @@ export default defineNuxtPlugin(() => {
   /* matomo.js swaps window._paq for its own object, so always look it up */
   window._paq = window._paq || []
   const paq = (command: MatomoCommand) => window._paq?.push(command)
+  const title = () => `${window.location.hostname}/ ${document.title}`
   paq(['disableCookies'])
   paq(['setDoNotTrack', true])
   paq(['enableLinkTracking'])
   paq(['setTrackerUrl', `${MATOMO_URL}matomo.php`])
   paq(['setSiteId', SITE_ID])
+  paq(['setDocumentTitle', title()])
   paq(['trackPageView'])
 
   const script = document.createElement('script')
@@ -46,7 +48,7 @@ export default defineNuxtPlugin(() => {
       if (current === previous) return
       paq(['setReferrerUrl', previous])
       paq(['setCustomUrl', current])
-      paq(['setDocumentTitle', document.title])
+      paq(['setDocumentTitle', title()])
       paq(['trackPageView'])
       previous = current
     }, 0)
