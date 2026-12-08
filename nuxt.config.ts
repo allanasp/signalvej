@@ -40,6 +40,9 @@ const labTokens = {
 
 const labTheme = createTheme({ light: labTokens, dark: labTokens })
 
+/* The page's own address. Used for canonical, og:url and the sitemap */
+const siteUrl = 'https://signalvej.allanasp.dk/'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
@@ -73,8 +76,12 @@ export default defineNuxtConfig({
         { property: 'og:type', content: 'website' },
         { property: 'og:title', content: 'Signalvej' },
         { property: 'og:description', content: description },
+        { property: 'og:url', content: siteUrl },
       ],
-      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'canonical', href: siteUrl },
+      ],
     },
   },
 
