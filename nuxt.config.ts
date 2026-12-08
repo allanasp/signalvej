@@ -71,6 +71,8 @@ export default defineNuxtConfig({
 
   css: [
     '@grundtone/design-system/dist/index.css',
+    /* GTRadioGroup uses the gt-choice styles from Checkbox.css but does not import them, so the production build lost them. The file is not in the package exports, hence the full path */
+    '~~/node_modules/@grundtone/vue/dist/atoms/Checkbox/Checkbox.css',
     '@fontsource/alata/400.css',
     '@fontsource/staatliches/400.css',
     '~/assets/css/main.css',
