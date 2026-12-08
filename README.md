@@ -4,7 +4,9 @@ Et undervisningsværktøj om signalveje i studiet. Følg lyden fra mikrofonen ge
 
 ## Hvad kan den
 
-- **Tavlen:** Mic A → stageboks → patchbay (normalled) → preamp → kanal 1 (indgang, HPF, insert med kompressor, EQ, pre-fader tap, mute, fader, post-fader tap, pan) → stereobus → master → højttalere. Aux 2 (pre) går til medhør, aux 1 (post) til rumklang på 100 % wet og tilbage via en return.
+- **Tavlen er en preset:** studieopstillingen herunder er bare udgangspunktet. Man kan tilføje enheder fra et katalog (kilder, DI-boks, preamp, gate, kompressor, EQ, aux sends, rumklang, delay, busser, A/D, højttalere, hovedtelefoner, optager). En ny enhed kan sættes ind på et kabel (serie), tage en kopi fra en enhed (parallel) eller lægges løst. Man kan trække enhederne rundt med musen eller flytte dem med piletasterne, lægge og fjerne kabler, slukke enheder og fjerne dem. Tavlen gemmes i browseren, og der er også en tom tavle at bygge fra.
+- **Niveaukontrol:** får en enhed et niveau, den ikke er bygget til (mic i en line-indgang, instrument uden DI, line i passive højttalere og så videre), viser den NIVEAU! med en stiplet ramme og en forklaring i panelet.
+- **Studiepresettet:** Mic A → stageboks → patchbay (normalled) → preamp → kanal 1 (indgang, HPF, insert med kompressor, EQ, pre-fader tap, mute, fader, post-fader tap, pan) → stereobus → master → højttalere. Aux 2 (pre) går til medhør, aux 1 (post) til rumklang på 100 % wet og tilbage via en return.
 - **Afspil signal:** pulser løber gennem kablerne med GSAP (MotionPathPlugin) og deler sig ved tappene. Tørt signal, pre-kopi, post-kopi og efterklang har hver sin form.
 - **Vis:** hele vejen, kun insert eller kun send og return. Resten tones ned.
 - **Patchkabel** fra stageboks 1 til preamp 2, med half-normalled eller fuldt normalled.
@@ -15,6 +17,13 @@ Et undervisningsværktøj om signalveje i studiet. Følg lyden fra mikrofonen ge
 - 3D-patchbay i toppen med TresJS (pynt, `aria-hidden`).
 
 Med `prefers-reduced-motion` står alt stille, og Afspil viser pile på de kabler, der har signal.
+
+## Sprog, søgning og statistik
+
+- Hele siden findes på dansk (`/`) og engelsk (`/en`) med `@nuxtjs/i18n`. Teksterne ligger i `i18n/locales/`. Engelske navne på enheder og presets ligger i `app/data/text.en.ts`.
+- Begge sider prerendres med egen titel, beskrivelse, canonical (`https://signalvej.allanasp.dk`), hreflang, Open Graph billede (`public/og-da.png`, `public/og-en.png`) og JSON-LD (`LearningResource`). `public/sitemap.xml` har begge sprog. Billederne laves med `scripts/og/render.sh`.
+- Matomo kører uden cookies og respekterer Do Not Track (`app/plugins/matomo.client.ts`). Siden deler site 3 med allanasp.dk, og domænet sættes foran sidetitlen, så sider fra forskellige subdomæner holdes adskilt.
+- Fejl og ønsker skrives som issues på GitHub. Linkene står i bunden af siden.
 
 ## Faglige forbehold
 
