@@ -227,7 +227,7 @@
       "adTerm": "A/D converter",
       "daTerm": "D/A converter",
       "p2": "In the digital domain, 0 dBFS is the ceiling. There are no values above it. A signal that should have been higher is cut off, and it sounds ugly straight away. That is why you keep a good margin. A common rule of thumb is to average around −18 dBFS.",
-      "p3": "Conversion and digital processing take a little time. That delay is called {term}, and a musician can notice it in their monitor mix.",
+      "p3": "Conversion and digital processing take a little time. That delay is called {term}, and a musician can notice it in their foldback.",
       "latencyTerm": "latency",
       "caption": "Exercise: analogue or digital chain",
       "toggle": "Digital desk",
@@ -254,9 +254,9 @@
         "text": "The singer wants more of their own voice in the headphones. You push up the channel 1 fader. Does that help?",
         "options": {
           "a": "Yes, everything after the fader gets louder",
-          "b": "No, the monitor mix is tapped before the fader"
+          "b": "No, the foldback is tapped before the fader"
         },
-        "why": "The monitor mix goes via aux 2, which is pre-fader. The fader sits after the tap point, so it only changes the main mix. Turn up aux 2 instead."
+        "why": "The foldback goes via aux 2, which is pre-fader. The fader sits after the tap point, so it only changes the main mix. Turn up aux 2 instead."
       },
       "order": {
         "title": "What comes before, and what comes after?",
@@ -265,7 +265,7 @@
           "a": "It carries on, it has its own return channel",
           "b": "It disappears too"
         },
-        "why": "Aux 1 is tapped after the mute and the fader. When the channel is muted, nothing reaches the reverb, and the return goes silent. The monitor mix on aux 2 carries on, because in this setup it is tapped before the mute."
+        "why": "Aux 1 is tapped after the mute and the fader. When the channel is muted, nothing reaches the reverb, and the return goes silent. The foldback on aux 2 carries on, because in this setup it is tapped before the mute."
       },
       "gain": {
         "title": "Is the gain staging healthy?",
