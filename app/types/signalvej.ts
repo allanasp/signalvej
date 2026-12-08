@@ -81,3 +81,73 @@ export interface RigState {
   fader: number
   gain: number
 }
+
+/* ---------- The editable board ---------- */
+
+/* What a kind of unit does to the signal. The catalog and the presets both use it */
+export type NodeRole =
+  | 'source' /* starts a signal */
+  | 'passive' /* passes the level on unchanged, like a stagebox */
+  | 'patchbay' /* passive, with a normal that a patch cord can break */
+  | 'process' /* takes one level in and gives one level out */
+  | 'mute'
+  | 'fader'
+  | 'aux' /* takes a copy, pre or post fader */
+  | 'wet' /* a reverb or delay: only the effect comes out */
+  | 'sink' /* the signal ends here */
+
+export interface Port { id: string, x: number, y: number, label?: string }
+
+/* A unit on the board. x and y are the top left corner in the board's own units */
+export interface BoardNode {
+  id: string
+  type: string
+  name: string
+  short: string
+  x: number
+  y: number
+  w: number
+  h: number
+  look: 'rack' | 'block' | 'source'
+  role: NodeRole
+  /* The level the unit is built for. null takes anything */
+  levelIn: Level | null
+  levelOut: Level | null
+  /* Extra levels the input also takes without a warning */
+  accepts?: Level[]
+  summary: string
+  points: string[]
+  theory: TheoryId[]
+  groups: ViewGroup[]
+  /* Settings the person can change on the unit */
+  on: boolean
+  muted?: boolean
+  level?: number
+  aux?: 'pre' | 'post'
+  /* Ports in the unit's own coordinates. Default: in on the left, out on the right */
+  ins?: Port[]
+  outs?: Port[]
+  /* Where a preset placed it. Hand-drawn cables are only used while it stays there */
+  home?: { x: number, y: number }
+  added?: boolean
+}
+
+export interface BoardEdge {
+  id: string
+  from: string
+  fromPort?: string
+  to: string
+  toPort?: string
+  kind: 'cable' | 'trace'
+  groups: ViewGroup[]
+  /* A hand-drawn path from a preset, in board coordinates */
+  d?: string
+  tag?: { x: number, y: number, text: string }
+  tap?: { x: number, y: number, label: string }
+}
+
+export interface Board {
+  preset: string
+  nodes: BoardNode[]
+  edges: BoardEdge[]
+}

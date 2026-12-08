@@ -3,13 +3,15 @@ import type { ComponentPublicInstance } from 'vue'
 import { gsap } from 'gsap'
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin'
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin'
-import type { Level, PulseKind, RigState, Segment, Unit, ViewMode } from '~/types/signalvej'
-import {
-  BANDS, JACKS, LEVEL_NAME, SEGMENTS, TAPS, UNITS, VIEW,
-  gainState, liveSegments, liveUnits, routesFor,
-} from '~/data/rig'
+import type { Board, BoardNode, Level, RigState, ViewMode } from '~/types/signalvej'
+import type { Flow, Leg } from '~/data/engine'
+import { atHome, boardHeight, edgePath, insOf, outsOf, usesHandPath } from '~/data/engine'
+import { BAY, presetById } from '~/data/presets'
+import { LEVEL_NAME, VIEW, gainState } from '~/data/rig'
 
 const props = defineProps<{
+  board: Board
+  flow: Flow
   rig: RigState
   view: ViewMode
   playing: boolean
@@ -17,100 +19,177 @@ const props = defineProps<{
   reduced: boolean
 }>()
 
-const emit = defineEmits<{ select: [id: string] }>()
+const emit = defineEmits<{
+  select: [id: string]
+  move: [id: string, x: number, y: number]
+}>()
 
-const live = computed(() => liveUnits(props.rig))
-const liveSegs = computed(() => liveSegments(props.rig))
+const byId = computed(() => new Map(props.board.nodes.map(n => [n.id, n])))
+const decor = computed(() => presetById(props.board.preset))
+const height = computed(() => boardHeight(props.board))
 const gain = computed(() => gainState(props.rig.gain))
-const normalBroken = computed(() => props.rig.cable && props.rig.normal === 'full')
 
-const drawn = SEGMENTS.filter(s => s.kind !== 'hidden' && s.kind !== 'patch')
-const hidden = SEGMENTS.filter(s => s.kind === 'hidden')
-const patchSeg = SEGMENTS.find(s => s.kind === 'patch') as Segment
+const edges = computed(() => props.board.edges.map(e => ({
+  ...e,
+  path: edgePath(e, byId.value),
+  hand: usesHandPath(e, byId.value),
+})))
 
-const SPEED = 340 /* viewBox units per second */
+const SPEED = 340 /* board units per second */
 const WAVE_GAP = 0.85 /* seconds between waves of pulses */
 
-/* Element refs, filled from the template */
-const segEls = new Map<string, SVGPathElement>()
+/* ---------- Element refs ---------- */
+
+const svg = ref<SVGSVGElement | null>(null)
+const measure = ref<SVGPathElement | null>(null)
+const pulseLayer = ref<SVGGElement | null>(null)
+const cableLayer = ref<SVGGElement | null>(null)
 const unitEls = new Map<string, SVGGElement>()
 const ledEls = new Map<string, SVGCircleElement>()
-const pulseLayer = ref<SVGGElement | null>(null)
 const patchGroup = ref<SVGGElement | null>(null)
-const patchWrap = ref<SVGGElement | null>(null)
 const faderCap = ref<SVGRectElement | null>(null)
-const cableLayer = ref<SVGGElement | null>(null)
 
 function asEl<T extends Element>(el: Element | ComponentPublicInstance | null): T | null {
   return el instanceof Element ? (el as T) : null
 }
-function setSeg(id: string, el: Element | ComponentPublicInstance | null) {
-  const p = asEl<SVGPathElement>(el)
-  if (p) segEls.set(id, p)
-}
 function setUnit(id: string, el: Element | ComponentPublicInstance | null) {
   const g = asEl<SVGGElement>(el)
   if (g) unitEls.set(id, g)
-}
-function setCap(el: Element | ComponentPublicInstance | null) {
-  faderCap.value = asEl<SVGRectElement>(el)
+  else unitEls.delete(id)
 }
 function setLed(id: string, el: Element | ComponentPublicInstance | null) {
   const c = asEl<SVGCircleElement>(el)
   if (c) ledEls.set(id, c)
+  else ledEls.delete(id)
+}
+function setPatch(el: Element | ComponentPublicInstance | null) {
+  patchGroup.value = asEl<SVGGElement>(el)
+}
+function setCap(el: Element | ComponentPublicInstance | null) {
+  faderCap.value = asEl<SVGRectElement>(el)
 }
 
 function inView(groups: string[]): boolean {
   return props.view === 'all' || groups.includes(props.view)
 }
 
+/* ---------- Text on the units ---------- */
+
 const SHORT_LEVEL: Record<Level, string> = { mic: 'MIC', inst: 'INSTR', line: 'LINE', speaker: 'HØJTT', sound: 'LYD' }
-function levelLine(u: Unit): string {
-  const a = u.levelIn ? SHORT_LEVEL[u.levelIn] : ''
-  const b = u.levelOut ? SHORT_LEVEL[u.levelOut] : ''
+
+function levelLine(n: BoardNode): string {
+  if (n.role === 'passive' && !n.levelIn) {
+    const got = props.flow.incoming.get(n.id)
+    return got ? SHORT_LEVEL[got] : 'PASSIV'
+  }
+  const a = n.levelIn ? SHORT_LEVEL[n.levelIn] : ''
+  const b = n.levelOut ? SHORT_LEVEL[n.levelOut] : ''
+  if (!a) return b
+  if (!b) return a
   return a === b ? a : `${a} → ${b}`
 }
 
-function statusText(id: string): string {
-  if (id === 'mute' && props.rig.mute) return 'MUTED'
-  return live.value.has(id) ? 'SIGNAL' : 'TAVS'
+function statusText(n: BoardNode): string {
+  const stop = props.flow.stops.get(n.id)
+  if (stop === 'slukket') return 'SLUKKET'
+  if (stop === 'muted') return 'MUTED'
+  if (props.flow.warnings.has(n.id)) return 'NIVEAU!'
+  if (n.id === 'in' && props.flow.live.has('in')) return `GAIN ${gain.value.toUpperCase()}`
+  return props.flow.live.has(n.id) ? 'SIGNAL' : 'TAVS'
 }
 
-function ariaLabel(u: Unit): string {
-  const lvl = [u.levelIn && `ind: ${LEVEL_NAME[u.levelIn]}`, u.levelOut && `ud: ${LEVEL_NAME[u.levelOut]}`].filter(Boolean).join(', ')
-  const state = statusText(u.id) === 'TAVS' ? 'tavs' : statusText(u.id) === 'MUTED' ? 'muted' : 'har signal'
-  return `${u.name}, ${state}. ${lvl}. Vis forklaring.`
+function ariaLabel(n: BoardNode): string {
+  const lvl = [n.levelIn && `ind: ${LEVEL_NAME[n.levelIn]}`, n.levelOut && `ud: ${LEVEL_NAME[n.levelOut]}`].filter(Boolean).join(', ')
+  const s = statusText(n)
+  const state = s === 'TAVS' ? 'tavs' : s === 'MUTED' ? 'muted' : s === 'SLUKKET' ? 'slukket' : s === 'NIVEAU!' ? 'forkert niveau' : 'har signal'
+  return `${n.name}, ${state}. ${lvl}. Vis forklaring. Piletaster flytter enheden.`
 }
 
-function onKey(e: KeyboardEvent, id: string) {
+function screws(n: BoardNode) {
+  return [[8, 8], [n.w - 8, 8], [8, n.h - 8], [n.w - 8, n.h - 8]]
+}
+
+function showPorts(n: BoardNode): boolean {
+  return !!n.added || !atHome(n)
+}
+
+/* ---------- Dragging and keys ---------- */
+
+let drag: { id: string, ox: number, oy: number, sx: number, sy: number, moved: boolean, pointer: number } | null = null
+let suppressClick = false
+
+function toBoard(e: PointerEvent): { x: number, y: number } {
+  const m = svg.value?.getScreenCTM()
+  if (!m) return { x: 0, y: 0 }
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
+  return { x: p.x, y: p.y }
+}
+
+function onDown(e: PointerEvent, n: BoardNode) {
+  if (e.button !== 0) return
+  const p = toBoard(e)
+  drag = { id: n.id, ox: n.x, oy: n.y, sx: p.x, sy: p.y, moved: false, pointer: e.pointerId }
+  suppressClick = false
+}
+
+function onMove(e: PointerEvent) {
+  if (!drag || e.pointerId !== drag.pointer) return
+  const p = toBoard(e)
+  const dx = p.x - drag.sx
+  const dy = p.y - drag.sy
+  if (!drag.moved && Math.hypot(dx, dy) < 5) return
+  if (!drag.moved) {
+    drag.moved = true
+    ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
+  }
+  emit('move', drag.id, drag.ox + dx, drag.oy + dy)
+}
+
+function onUp() {
+  if (drag?.moved) suppressClick = true
+  drag = null
+}
+
+function onClick(id: string) {
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
+  emit('select', id)
+}
+
+function onKey(e: KeyboardEvent, n: BoardNode) {
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
-    emit('select', id)
+    emit('select', n.id)
+    return
+  }
+  const step = e.shiftKey ? 50 : 10
+  const d: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
+  const m = d[e.key]
+  if (m) {
+    e.preventDefault()
+    emit('move', n.id, n.x + m[0], n.y + m[1])
   }
 }
 
-/* Screws in the corners of a rack unit */
-function screws(u: Unit) {
-  const { x, y, w, h } = u.box
-  return [[x + 8, y + 8], [x + w - 8, y + 8], [x + 8, y + h - 8], [x + w - 8, y + h - 8]]
-}
+/* ---------- Still pictures for reduced motion ---------- */
 
-/* Midpoints for the still pictures shown with reduced motion */
 const mids = ref<{ id: string, x: number, y: number, a: number }[]>([])
 function measureMids() {
+  const el = measure.value
+  if (!el) return
   const out: { id: string, x: number, y: number, a: number }[] = []
-  for (const s of SEGMENTS) {
-    if (s.kind === 'hidden') continue
-    const el = segEls.get(s.id)
-    if (!el) continue
+  for (const e of edges.value) {
+    if (!props.flow.liveEdges.has(e.id) || !e.path) continue
+    el.setAttribute('d', e.path)
     const len = el.getTotalLength()
     const p = el.getPointAtLength(len / 2)
     const q = el.getPointAtLength(Math.min(len, len / 2 + 2))
-    out.push({ id: s.id, x: p.x, y: p.y, a: Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI })
+    out.push({ id: e.id, x: p.x, y: p.y, a: Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI })
   }
   mids.value = out
 }
-const stillArrows = computed(() => mids.value.filter(m => liveSegs.value.has(m.id)))
 
 /* ---------- Pulses ---------- */
 
@@ -118,23 +197,18 @@ const NS = 'http://www.w3.org/2000/svg'
 let loop: gsap.core.Timeline | null = null
 const running = new Set<gsap.core.Timeline>()
 
-function makeDot(kind: PulseKind): SVGElement {
-  let el: SVGElement
-  if (kind === 'pre') {
-    el = document.createElementNS(NS, 'rect')
-    el.setAttribute('x', '-6')
-    el.setAttribute('y', '-6')
-    el.setAttribute('width', '12')
-    el.setAttribute('height', '12')
-    el.setAttribute('transform', 'rotate(45)')
-  }
-  else {
-    el = document.createElementNS(NS, 'circle')
-    el.setAttribute('r', '7')
-  }
-  el.setAttribute('class', `pulse pulse--${kind}`)
+/* A pulse carries both shapes, so it can turn into a pre-fader copy on the way */
+function makeDot(): SVGGElement {
   const wrap = document.createElementNS(NS, 'g')
-  wrap.appendChild(el)
+  const inner = document.createElementNS(NS, 'g')
+  const circle = document.createElementNS(NS, 'circle')
+  circle.setAttribute('r', '7')
+  circle.setAttribute('class', 'p-round')
+  const rect = document.createElementNS(NS, 'rect')
+  for (const [k, v] of [['x', '-6'], ['y', '-6'], ['width', '12'], ['height', '12'], ['transform', 'rotate(45)'], ['class', 'p-square']]) rect.setAttribute(k!, v!)
+  inner.append(circle, rect)
+  inner.setAttribute('class', 'pulse pulse--dry')
+  wrap.appendChild(inner)
   return wrap
 }
 
@@ -144,13 +218,13 @@ function flash(id: string) {
   gsap.fromTo(led, { attr: { r: 6.5 }, opacity: 1 }, { attr: { r: 4 }, opacity: 0.9, duration: 0.45, ease: 'power2.out', overwrite: true })
 }
 
-function runRoute(segments: string[], kind: PulseKind) {
+function runRoute(legs: Leg[]) {
   const layer = pulseLayer.value
-  if (!layer) return
-  const dot = makeDot(kind)
-  const inner = dot.firstElementChild as SVGElement
+  const ruler = measure.value
+  if (!layer || !ruler || !legs.length) return
+  const dot = makeDot()
+  const inner = dot.firstElementChild as SVGGElement
   layer.appendChild(dot)
-  const faderScale = 0.45 + 0.55 * (props.rig.fader / 100)
   const tl = gsap.timeline({
     onComplete: () => {
       dot.remove()
@@ -160,32 +234,34 @@ function runRoute(segments: string[], kind: PulseKind) {
   running.add(tl)
   gsap.set(dot, { opacity: 0 })
   tl.to(dot, { opacity: 1, duration: 0.15 })
-  for (const id of segments) {
-    const path = segEls.get(id)
-    if (!path) continue
-    const dur = path.getTotalLength() / SPEED
-    if (id === 'rev-ret') {
-      /* The reverb sends back only the tail: a bigger, softer pulse */
+  let kind = 'dry'
+  let clip = false
+  for (const leg of legs) {
+    if (leg.kind && leg.kind !== kind) {
+      kind = leg.kind
+      tl.set(inner, { attr: { class: `pulse pulse--${kind}${clip ? ' pulse--clip' : ''}` } })
+    }
+    if (leg.wet) {
       tl.set(inner, { attr: { filter: 'url(#wet)' } })
       tl.to(inner, { scale: 1.9, opacity: 0.75, duration: 0.3, transformOrigin: '50% 50%' })
     }
-    tl.to(dot, { duration: dur, ease: 'none', motionPath: { path, align: path, alignOrigin: [0.5, 0.5] } }, id === 'rev-ret' ? '<' : undefined)
-    const seg = SEGMENTS.find(s => s.id === id)
-    if (seg) tl.call(flash, [seg.to])
-    if (id === 'in-hpf') {
-      if (gain.value === 'lav') tl.to(inner, { scale: 0.55, opacity: 0.45, duration: 0.15, transformOrigin: '50% 50%' }, '<')
-      if (gain.value === 'klip') {
-        tl.set(inner, { attr: { class: `pulse pulse--${kind} pulse--clip` } }, '<')
-        tl.to(inner, { scale: 1.5, duration: 0.15, transformOrigin: '50% 50%' }, '<')
-      }
+    if (leg.gain === 'lav') tl.to(inner, { scale: 0.55, opacity: 0.45, duration: 0.15, transformOrigin: '50% 50%' })
+    if (leg.gain === 'klip') {
+      clip = true
+      tl.set(inner, { attr: { class: `pulse pulse--${kind} pulse--clip` } })
+      tl.to(inner, { scale: 1.5, duration: 0.15, transformOrigin: '50% 50%' })
     }
-    if (id === 'mute-fader' && kind !== 'pre') tl.to(dot, { scale: faderScale, duration: 0.2 })
+    if (leg.scale !== undefined && kind !== 'pre') tl.to(dot, { scale: leg.scale, duration: 0.2 })
+    ruler.setAttribute('d', leg.d)
+    const dur = Math.max(0.05, ruler.getTotalLength() / SPEED)
+    tl.to(dot, { duration: dur, ease: 'none', motionPath: { path: leg.d } }, leg.wet ? '<' : undefined)
+    if (leg.flash) tl.call(flash, [leg.flash])
   }
   tl.to(dot, { opacity: 0, duration: 0.3 })
 }
 
 function wave() {
-  for (const r of routesFor(props.rig)) runRoute(r.segments, r.kind)
+  for (const r of props.flow.routes) runRoute(r)
 }
 
 function stopPulses() {
@@ -204,29 +280,26 @@ function startPulses() {
   loop.to({}, { duration: WAVE_GAP })
 }
 
-/* ---------- Views, patch cable, fader ---------- */
+/* ---------- Views, patch cord, fader ---------- */
 
 function applyView(animate: boolean) {
   const dur = animate && !props.reduced ? 0.55 : 0
-  for (const u of UNITS) {
-    const g = unitEls.get(u.id)
+  for (const n of props.board.nodes) {
+    const g = unitEls.get(n.id)
     if (!g) continue
-    const on = inView(u.groups)
+    const on = inView(n.groups)
     gsap.to(g.querySelectorAll('[data-dim]'), { opacity: on ? 1 : 0.28, duration: dur, ease: 'power2.out' })
     gsap.to(g.querySelectorAll('[data-text]'), { opacity: on ? 1 : 0.75, duration: dur, ease: 'power2.out' })
   }
-  for (const s of SEGMENTS) {
-    const el = segEls.get(s.id)
-    if (!el || s.kind === 'hidden' || s.kind === 'patch') continue
-    const target = el.closest('[data-seg]') ?? el
-    gsap.to(target, { opacity: inView(s.groups) ? 1 : 0.14, duration: dur, ease: 'power2.out' })
-  }
-  if (patchWrap.value) gsap.to(patchWrap.value, { opacity: props.view === 'all' ? 1 : 0.14, duration: dur, ease: 'power2.out' })
+  cableLayer.value?.querySelectorAll<SVGGElement>('[data-groups]').forEach((el) => {
+    const groups = (el.dataset.groups ?? '').split(' ').filter(Boolean)
+    gsap.to(el, { opacity: inView(groups) ? 1 : 0.14, duration: dur, ease: 'power2.out' })
+  })
 }
 
 function showPatch(on: boolean, animate: boolean) {
   const g = patchGroup.value
-  const cord = segEls.get(patchSeg.id)
+  const cord = g?.querySelector<SVGPathElement>('.patch-core')
   if (!g || !cord) return
   const plugs = g.querySelectorAll('.plug')
   if (!animate || props.reduced) {
@@ -249,18 +322,34 @@ function showPatch(on: boolean, animate: boolean) {
   }
 }
 
+function faderX(n: BoardNode): number {
+  const v = n.id === 'fader' ? props.rig.fader : (n.level ?? 75)
+  return (v / 100) * 42
+}
+
 function moveFader(animate: boolean) {
-  if (!faderCap.value) return
-  gsap.to(faderCap.value, { x: (props.rig.fader / 100) * 42, duration: animate && !props.reduced ? 0.35 : 0, ease: 'power2.out' })
+  const n = byId.value.get('fader')
+  if (!faderCap.value || !n) return
+  gsap.to(faderCap.value, { x: faderX(n), duration: animate && !props.reduced ? 0.35 : 0, ease: 'power2.out' })
 }
 
 function intro() {
   if (!cableLayer.value) return
   const cables = cableLayer.value.querySelectorAll('.seg-core, .seg-trace')
-  const units = [...unitEls.values()]
   gsap.timeline()
-    .from(units, { opacity: 0, y: 8, duration: 0.5, stagger: 0.025, ease: 'power2.out' })
+    .from([...unitEls.values()], { opacity: 0, y: 8, duration: 0.5, stagger: 0.025, ease: 'power2.out', clearProps: 'opacity,transform' })
     .from(cables, { drawSVG: '0% 0%', duration: 0.6, stagger: 0.03, ease: 'power1.inOut', clearProps: 'all' }, 0.2)
+}
+
+/* A new unit pops in and its cables are drawn */
+function greet(ids: string[]) {
+  if (props.reduced) return
+  for (const id of ids) {
+    const g = unitEls.get(id)
+    if (g) gsap.from(g, { opacity: 0, scale: 0.9, transformOrigin: '50% 50%', duration: 0.4, ease: 'back.out(2)', clearProps: 'opacity,transform' })
+  }
+  const cords = cableLayer.value?.querySelectorAll<SVGPathElement>(ids.map(id => `[data-ends~="${CSS.escape(id)}"] .seg-core`).join(','))
+  if (cords?.length) gsap.from(cords, { drawSVG: '0% 0%', duration: 0.6, ease: 'power2.inOut', clearProps: 'all' })
 }
 
 let ctx: gsap.Context | null = null
@@ -287,10 +376,28 @@ watch(() => props.reduced, () => startPulses())
 watch(() => props.view, () => applyView(true))
 watch(() => props.rig.cable, on => showPatch(on, true))
 watch(() => props.rig.fader, () => moveFader(true))
-/* Anything that changes the routes starts the waves over, so no pulse runs a dead route */
-watch(() => [props.rig.cable, props.rig.normal, props.rig.mute, props.rig.fader > 0, gain.value], () => {
-  if (props.playing) startPulses()
+
+/* Any change to the ways the signal runs starts the waves over, so no pulse runs a dead route */
+const routeKey = computed(() => JSON.stringify(props.flow.routes))
+let restart: ReturnType<typeof setTimeout> | null = null
+watch(routeKey, () => {
+  if (restart) clearTimeout(restart)
+  restart = setTimeout(() => {
+    measureMids()
+    if (props.playing) startPulses()
+  }, 150)
 })
+
+watch(() => props.board.nodes.map(n => n.id), (now, before) => {
+  const fresh = now.filter(id => !before.includes(id))
+  nextTick(() => {
+    applyView(false)
+    showPatch(props.rig.cable, false)
+    moveFader(false)
+    if (fresh.length) greet(fresh)
+  })
+})
+watch(() => props.board.edges.length, () => nextTick(() => applyView(false)))
 
 watch(() => props.selected, (id) => {
   if (!id || props.reduced) return
@@ -301,10 +408,14 @@ watch(() => props.selected, (id) => {
 
 <template>
   <svg
+    ref="svg"
     class="board"
-    :viewBox="`0 0 ${VIEW.w} ${VIEW.h}`"
+    :viewBox="`0 0 ${VIEW.w} ${height}`"
     role="group"
-    aria-label="Signalvejen fra mikrofon til højttalere. Hver enhed kan vælges for en forklaring."
+    aria-label="Signalvejen. Hver enhed kan vælges for en forklaring og flyttes med piletasterne."
+    @pointermove="onMove"
+    @pointerup="onUp"
+    @pointercancel="onUp"
   >
     <defs>
       <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -322,110 +433,126 @@ watch(() => props.selected, (id) => {
       <filter id="wet" x="-150%" y="-150%" width="400%" height="400%">
         <feGaussianBlur stdDeviation="2.4" />
       </filter>
-      <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-        <path d="M1,1 L9,5 L1,9 z" fill="var(--sv-signal)" />
-      </marker>
     </defs>
 
-    <rect :width="VIEW.w" :height="VIEW.h" fill="var(--sv-board)" />
-    <rect :width="VIEW.w" :height="VIEW.h" fill="url(#grid)" />
+    <rect :width="VIEW.w" :height="height" fill="var(--sv-board)" />
+    <rect :width="VIEW.w" :height="height" fill="url(#grid)" />
+    <path ref="measure" d="M0,0" fill="none" stroke="none" />
 
-    <!-- Bands -->
+    <!-- Bands from the preset -->
     <g aria-hidden="true">
-      <text v-for="b in BANDS" :key="b.label" class="band" :x="44" :y="b.y + 14">{{ b.label.toUpperCase() }}</text>
-      <rect x="30" y="335" width="1575" height="100" class="strip" />
+      <text v-for="b in decor.bands" :key="b.label" class="band" :x="44" :y="b.y + 14">{{ b.label.toUpperCase() }}</text>
+      <rect v-for="(s, i) in decor.strips" :key="i" :x="s.x" :y="s.y" :width="s.w" :height="s.h" class="strip" />
+      <text v-if="!board.nodes.length" class="empty" :x="VIEW.w / 2" :y="height / 2">TAVLEN ER TOM. TILFØJ EN KILDE FOR AT STARTE.</text>
     </g>
 
     <!-- Cables and traces -->
     <g ref="cableLayer" aria-hidden="true">
-      <g v-for="s in drawn" :key="s.id" data-seg :class="['seg', `seg--${s.kind}`, { 'is-dead': !liveSegs.has(s.id) }]">
-        <path v-if="s.kind === 'cable'" :d="s.d" class="seg-jacket" />
-        <path :id="`seg-${s.id}`" :ref="el => setSeg(s.id, el)" :d="s.d" :class="s.kind === 'cable' ? 'seg-core' : 'seg-trace'" />
-        <g v-if="s.tag" class="tag">
-          <rect :x="s.tag.x - 24" :y="s.tag.y - 11" width="48" height="20" />
-          <text :x="s.tag.x" :y="s.tag.y + 5">{{ s.tag.text }}</text>
+      <g
+        v-for="e in edges"
+        :key="e.id"
+        :data-groups="e.groups.join(' ')"
+        :data-ends="`${e.from} ${e.to}`"
+        :class="['seg', `seg--${e.kind}`, { 'is-dead': !flow.liveEdges.has(e.id) }]"
+      >
+        <path v-if="e.kind === 'cable'" :d="e.path" class="seg-jacket" />
+        <path :d="e.path" :class="e.kind === 'cable' ? 'seg-core' : 'seg-trace'" />
+        <g v-if="e.tag && e.hand" class="tag">
+          <rect :x="e.tag.x - 24" :y="e.tag.y - 11" width="48" height="20" />
+          <text :x="e.tag.x" :y="e.tag.y + 5">{{ e.tag.text }}</text>
+        </g>
+        <g v-if="e.tap && e.hand" class="tap">
+          <circle :cx="e.tap.x" :cy="e.tap.y" r="7" />
+          <text :x="e.tap.x" :y="e.tap.y - 14">{{ e.tap.label }}</text>
         </g>
       </g>
-      <path v-for="s in hidden" :key="s.id" :ref="el => setSeg(s.id, el)" :d="s.d" fill="none" stroke="none" />
-      <g v-for="t in TAPS" :key="t.label" class="tap">
-        <circle :cx="t.x" :cy="t.y" r="7" />
-        <text :x="t.x" :y="t.y - 14">{{ t.label }}</text>
-      </g>
     </g>
 
-    <!-- Units -->
+    <!-- Units. The outer group places the unit, the inner one is animated -->
+    <g v-for="n in board.nodes" :key="n.id" :transform="`translate(${n.x} ${n.y})`">
     <g
-      v-for="u in UNITS"
-      :key="u.id"
-      :ref="el => setUnit(u.id, el)"
-      :class="['unit', `unit--${u.look}`, { 'is-live': live.has(u.id), 'is-selected': selected === u.id }]"
+      :ref="el => setUnit(n.id, el)"
+      :class="['unit', `unit--${n.look}`, {
+        'is-live': flow.live.has(n.id),
+        'is-selected': selected === n.id,
+        'is-warn': flow.warnings.has(n.id),
+        'is-off': !n.on,
+      }]"
       role="button"
       tabindex="0"
-      :aria-label="ariaLabel(u)"
-      :aria-pressed="selected === u.id"
-      @click="emit('select', u.id)"
-      @keydown="onKey($event, u.id)"
+      :aria-label="ariaLabel(n)"
+      :aria-pressed="selected === n.id"
+      @pointerdown="onDown($event, n)"
+      @click="onClick(n.id)"
+      @keydown="onKey($event, n)"
     >
-      <rect class="u-ring" :x="u.box.x - 5" :y="u.box.y - 5" :width="u.box.w + 10" :height="u.box.h + 10" />
+      <rect class="u-ring" x="-5" y="-5" :width="n.w + 10" :height="n.h + 10" />
       <g data-dim>
-        <rect class="u-body" :x="u.box.x" :y="u.box.y" :width="u.box.w" :height="u.box.h" />
-        <template v-if="u.look === 'rack'">
-          <circle v-for="(s, i) in screws(u)" :key="i" class="screw" :cx="s[0]" :cy="s[1]" r="2.6" />
+        <rect class="u-body" :width="n.w" :height="n.h" />
+        <template v-if="n.look === 'rack'">
+          <circle v-for="(s, i) in screws(n)" :key="i" class="screw" :cx="s[0]" :cy="s[1]" r="2.6" />
         </template>
-        <template v-if="u.look === 'source'">
-          <rect class="mic-head" :x="u.box.x + 85" :y="u.box.y + 30" width="26" height="42" rx="13" />
-          <line class="mic-grille" :x1="u.box.x + 88" :x2="u.box.x + 108" :y1="u.box.y + 44" :y2="u.box.y + 44" />
-          <line class="mic-grille" :x1="u.box.x + 88" :x2="u.box.x + 108" :y1="u.box.y + 52" :y2="u.box.y + 52" />
-          <line class="mic-stand" :x1="u.box.x + 98" :x2="u.box.x + 98" :y1="u.box.y + 72" :y2="u.box.y + 96" />
+        <template v-if="n.type === 'mic'">
+          <rect class="mic-head" :x="n.w - 45" :y="n.h >= 100 ? 30 : 16" width="26" height="42" rx="13" />
+          <line class="mic-grille" :x1="n.w - 42" :x2="n.w - 22" :y1="n.h >= 100 ? 44 : 30" :y2="n.h >= 100 ? 44 : 30" />
+          <line class="mic-grille" :x1="n.w - 42" :x2="n.w - 22" :y1="n.h >= 100 ? 52 : 38" :y2="n.h >= 100 ? 52 : 38" />
+          <line v-if="n.h >= 100" class="mic-stand" :x1="n.w - 32" :x2="n.w - 32" y1="72" y2="96" />
         </template>
-        <circle :ref="el => setLed(u.id, el)" class="led" :cx="u.box.x + u.box.w - 14" :cy="u.box.y + 17" r="4" />
+        <circle :ref="el => setLed(n.id, el)" class="led" :cx="n.w - 14" cy="17" r="4" />
       </g>
       <g data-text>
-        <text class="u-name" :x="u.box.x + 12" :y="u.box.y + 26">{{ u.short }}</text>
-        <text class="u-level" :x="u.box.x + 12" :y="u.box.y + u.box.h - 21">{{ levelLine(u) }}</text>
-        <text class="u-status" :x="u.box.x + 12" :y="u.box.y + u.box.h - 7">
-          {{ u.id === 'in' && live.has('in') ? `GAIN ${gain.toUpperCase()}` : statusText(u.id) }}
-        </text>
+        <text class="u-name" x="12" y="26">{{ n.short }}</text>
+        <text class="u-level" x="12" :y="n.h - 21">{{ levelLine(n) }}</text>
+        <text class="u-status" x="12" :y="n.h - 7">{{ statusText(n) }}</text>
       </g>
+
       <!-- Fader slot and cap -->
-      <g v-if="u.id === 'fader'" aria-hidden="true" data-dim>
-        <line class="fader-slot" :x1="u.box.x + 66" :x2="u.box.x + 108" :y1="u.box.y + 34" :y2="u.box.y + 34" />
-        <rect :ref="setCap" class="fader-cap" :x="u.box.x + 61" :y="u.box.y + 27" width="10" height="14" />
+      <g v-if="n.role === 'fader' && n.w >= 115" aria-hidden="true" data-dim>
+        <line class="fader-slot" x1="66" x2="108" y1="34" y2="34" />
+        <rect v-if="n.id === 'fader'" :ref="setCap" class="fader-cap" x="61" y="27" width="10" height="14" />
+        <rect v-else class="fader-cap" :x="61 + faderX(n)" y="27" width="10" height="14" />
       </g>
-    </g>
 
-    <!-- Patchbay face: jacks, labels and the normal -->
-    <g aria-hidden="true" class="bay">
-      <text class="jack-label" :x="JACKS.top[0]!.x" :y="JACKS.top[0]!.y - 17">STGBX 1</text>
-      <text class="jack-label" :x="JACKS.top[1]!.x" :y="JACKS.top[1]!.y - 17">STGBX 2</text>
-      <text class="jack-label" :x="JACKS.btm[0]!.x" :y="JACKS.btm[0]!.y + 27">PRE 1</text>
-      <text class="jack-label" :x="JACKS.btm[1]!.x" :y="JACKS.btm[1]!.y + 27">PRE 2</text>
-      <g v-for="(j, i) in [...JACKS.top, ...JACKS.btm]" :key="i">
-        <circle class="jack" :cx="j.x" :cy="j.y" r="9" />
-        <circle class="jack-hole" :cx="j.x" :cy="j.y" r="3.5" />
+      <!-- Ports on units the person has placed -->
+      <g v-if="showPorts(n)" aria-hidden="true" data-dim>
+        <circle v-for="p in insOf(n)" :key="`i-${p.id}`" class="port port--in" :cx="p.x" :cy="p.y" r="5" />
+        <circle v-for="p in outsOf(n)" :key="`o-${p.id}`" class="port port--out" :cx="p.x" :cy="p.y" r="5" />
       </g>
-      <text class="bay-mode" x="702" y="236" text-anchor="end">{{ rig.normal === 'half' ? 'HALF-NORMALLED' : 'FULDT NORMALLED' }}</text>
-      <g v-if="normalBroken" class="broken">
-        <line x1="535" y1="134" x2="555" y2="146" />
-        <line x1="555" y1="134" x2="535" y2="146" />
-        <text x="506" y="143">BRUDT</text>
-      </g>
-    </g>
 
-    <!-- The patch cord, drawn in when it goes in -->
-    <g ref="patchWrap" aria-hidden="true">
-    <g ref="patchGroup" class="patch">
-      <path class="seg-jacket" :d="patchSeg.d" />
-      <path :ref="el => setSeg(patchSeg.id, el)" class="patch-core" :d="patchSeg.d" />
-      <circle class="plug" :cx="JACKS.top[0]!.x" :cy="JACKS.top[0]!.y" r="7" />
-      <circle class="plug" :cx="JACKS.btm[1]!.x" :cy="JACKS.btm[1]!.y" r="7" />
+      <!-- Patchbay face: jacks, labels and the normal -->
+      <g v-if="n.role === 'patchbay'" aria-hidden="true" class="bay">
+        <path :d="BAY.inToTop" class="bay-trace" :class="{ 'is-dead': !flow.live.has(n.id) }" />
+        <path :d="BAY.normal" class="bay-trace" :class="{ 'is-dead': flow.normalBroken || !flow.live.has(n.id) }" />
+        <path :d="BAY.out1" class="bay-trace" :class="{ 'is-dead': flow.normalBroken || !flow.live.has(n.id) }" />
+        <path :d="BAY.out2" class="bay-trace" :class="{ 'is-dead': !rig.cable || !flow.live.has(n.id) }" />
+        <text class="jack-label" :x="BAY.jacks.top[0]!.x" :y="BAY.jacks.top[0]!.y - 17">STGBX 1</text>
+        <text class="jack-label" :x="BAY.jacks.top[1]!.x" :y="BAY.jacks.top[1]!.y - 17">STGBX 2</text>
+        <text class="jack-label" :x="BAY.jacks.btm[0]!.x" :y="BAY.jacks.btm[0]!.y + 27">PRE 1</text>
+        <text class="jack-label" :x="BAY.jacks.btm[1]!.x" :y="BAY.jacks.btm[1]!.y + 27">PRE 2</text>
+        <g v-for="(j, i) in [...BAY.jacks.top, ...BAY.jacks.btm]" :key="i">
+          <circle class="jack" :cx="j.x" :cy="j.y" r="9" />
+          <circle class="jack-hole" :cx="j.x" :cy="j.y" r="3.5" />
+        </g>
+        <text class="bay-mode" x="232" y="196" text-anchor="end">{{ rig.normal === 'half' ? 'HALF-NORMALLED' : 'FULDT NORMALLED' }}</text>
+        <g v-if="flow.normalBroken" class="broken">
+          <line x1="65" y1="94" x2="85" y2="106" />
+          <line x1="85" y1="94" x2="65" y2="106" />
+          <text x="36" y="103">BRUDT</text>
+        </g>
+        <g :ref="setPatch" class="patch">
+          <path class="seg-jacket" :d="BAY.cord" />
+          <path class="patch-core" :d="BAY.cord" />
+          <circle class="plug" :cx="BAY.jacks.top[0]!.x" :cy="BAY.jacks.top[0]!.y" r="7" />
+          <circle class="plug" :cx="BAY.jacks.btm[1]!.x" :cy="BAY.jacks.btm[1]!.y" r="7" />
+        </g>
+      </g>
     </g>
     </g>
 
     <!-- Still pictures of the flow, for reduced motion -->
     <g v-if="reduced && playing" aria-hidden="true">
       <path
-        v-for="m in stillArrows"
+        v-for="m in mids"
         :key="m.id"
         d="M-7,-6 L7,0 L-7,6 z"
         class="still-arrow"
@@ -444,6 +571,7 @@ watch(() => props.selected, (id) => {
   height: auto;
   min-width: 1100px;
   font-family: 'Staatliches', sans-serif;
+  touch-action: pan-x pan-y;
 }
 
 .band {
@@ -455,6 +583,13 @@ watch(() => props.selected, (id) => {
 .strip {
   fill: #141412;
   stroke: var(--sv-line);
+}
+
+.empty {
+  font-size: 22px;
+  letter-spacing: 0.12em;
+  text-anchor: middle;
+  fill: var(--sv-ink-3);
 }
 
 /* Cables: a dark jacket under a lighter core, like rubber over copper */
@@ -472,7 +607,8 @@ watch(() => props.selected, (id) => {
   stroke-linecap: round;
 }
 
-.seg-trace {
+.seg-trace,
+.bay-trace {
   fill: none;
   stroke: #4a4a42;
   stroke-width: 2;
@@ -482,14 +618,16 @@ watch(() => props.selected, (id) => {
   stroke: #8a8679;
 }
 
-.seg:not(.is-dead) .seg-trace {
+.seg:not(.is-dead) .seg-trace,
+.bay-trace:not(.is-dead) {
   stroke: var(--sv-signal);
   stroke-opacity: 0.55;
 }
 
 /* Silent lines are dashed, so the state never rests on colour */
 .seg.is-dead .seg-core,
-.seg.is-dead .seg-trace {
+.seg.is-dead .seg-trace,
+.bay-trace.is-dead {
   stroke-dasharray: 3 7;
 }
 
@@ -520,8 +658,12 @@ watch(() => props.selected, (id) => {
 
 /* Units */
 .unit {
-  cursor: pointer;
+  cursor: grab;
   outline: none;
+}
+
+.unit:active {
+  cursor: grabbing;
 }
 
 .u-body {
@@ -538,6 +680,21 @@ watch(() => props.selected, (id) => {
 
 .unit:hover .u-body {
   stroke: var(--sv-ink-3);
+}
+
+/* A level that does not fit gets a dashed warning frame and the word NIVEAU! */
+.unit.is-warn .u-body {
+  stroke: var(--sv-warn);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.unit.is-warn .u-status {
+  fill: var(--sv-warn);
+}
+
+.unit.is-off .u-body {
+  fill: #0e0e0c;
 }
 
 .u-ring {
@@ -603,6 +760,19 @@ watch(() => props.selected, (id) => {
 
 .unit.is-live .u-status {
   fill: var(--sv-ink);
+}
+
+.port {
+  stroke: var(--sv-ink-2);
+  stroke-width: 2;
+}
+
+.port--in {
+  fill: var(--sv-board);
+}
+
+.port--out {
+  fill: var(--sv-ink-2);
 }
 
 .fader-slot {
@@ -672,26 +842,36 @@ watch(() => props.selected, (id) => {
   fill: var(--sv-signal);
 }
 
-/* Pulses are made in script, so they need :deep */
-:deep(.pulse) {
+/* Pulses are made in script, so they need :deep. Each carries a round and a square shape */
+:deep(.pulse .p-square) {
+  display: none;
+}
+
+:deep(.pulse--pre .p-round) {
+  display: none;
+}
+
+:deep(.pulse--pre .p-square) {
+  display: inline;
+  fill: var(--sv-ink);
+}
+
+:deep(.pulse .p-round) {
   fill: var(--sv-signal);
 }
 
-:deep(.pulse--post) {
+:deep(.pulse--post .p-round) {
   fill: var(--sv-bg);
   stroke: var(--sv-signal);
   stroke-width: 2.5;
 }
 
-:deep(.pulse--pre) {
-  fill: var(--sv-ink);
-}
-
-:deep(.pulse--patch) {
+:deep(.pulse--patch .p-round) {
   fill: var(--sv-patch);
 }
 
-:deep(.pulse--clip) {
+:deep(.pulse--clip .p-round),
+:deep(.pulse--clip .p-square) {
   stroke: var(--sv-warn);
   stroke-width: 3;
 }

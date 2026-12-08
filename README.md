@@ -4,7 +4,9 @@ Et undervisningsværktøj om signalveje i studiet. Følg lyden fra mikrofonen ge
 
 ## Hvad kan den
 
-- **Tavlen:** Mic A → stageboks → patchbay (normalled) → preamp → kanal 1 (indgang, HPF, insert med kompressor, EQ, pre-fader tap, mute, fader, post-fader tap, pan) → stereobus → master → højttalere. Aux 2 (pre) går til medhør, aux 1 (post) til rumklang på 100 % wet og tilbage via en return.
+- **Tavlen er en preset:** studieopstillingen herunder er bare udgangspunktet. Man kan tilføje enheder fra et katalog (kilder, DI-boks, preamp, gate, kompressor, EQ, aux sends, rumklang, delay, busser, A/D, højttalere, hovedtelefoner, optager). En ny enhed kan sættes ind på et kabel (serie), tage en kopi fra en enhed (parallel) eller lægges løst. Man kan trække enhederne rundt med musen eller flytte dem med piletasterne, lægge og fjerne kabler, slukke enheder og fjerne dem. Tavlen gemmes i browseren, og der er også en tom tavle at bygge fra.
+- **Niveaukontrol:** får en enhed et niveau, den ikke er bygget til (mic i en line-indgang, instrument uden DI, line i passive højttalere og så videre), viser den NIVEAU! med en stiplet ramme og en forklaring i panelet.
+- **Studiepresettet:** Mic A → stageboks → patchbay (normalled) → preamp → kanal 1 (indgang, HPF, insert med kompressor, EQ, pre-fader tap, mute, fader, post-fader tap, pan) → stereobus → master → højttalere. Aux 2 (pre) går til medhør, aux 1 (post) til rumklang på 100 % wet og tilbage via en return.
 - **Afspil signal:** pulser løber gennem kablerne med GSAP (MotionPathPlugin) og deler sig ved tappene. Tørt signal, pre-kopi, post-kopi og efterklang har hver sin form.
 - **Vis:** hele vejen, kun insert eller kun send og return. Resten tones ned.
 - **Patchkabel** fra stageboks 1 til preamp 2, med half-normalled eller fuldt normalled.

@@ -1,6 +1,6 @@
-import type { BayPoint, Level, RigState, Route, Segment, TheoryId, Unit } from '~/types/signalvej'
+import type { BayPoint, Level, RigState, TheoryId, Unit } from '~/types/signalvej'
 
-/* The drawing is laid out in this viewBox */
+/* The studio preset is laid out in this viewBox. The board grows when units are added below it */
 export const VIEW = { w: 1620, h: 715 }
 
 /* Text for each level, as it is said in class */
@@ -250,52 +250,6 @@ export const UNITS: Unit[] = [
   },
 ]
 
-/* The guided walk follows the signal */
-export const STEPS = [
-  'mic', 'sb', 'pb', 'pre1', 'in', 'hpf', 'ins', 'comp', 'eq',
-  'aux2', 'hp', 'mute', 'fader', 'aux1', 'rev', 'ret', 'pan', 'bus', 'master', 'spk',
-]
-
-export const SEGMENTS: Segment[] = [
-  { id: 'mic-sb', d: 'M170,145 C200,145 200,145 230,145', kind: 'cable', to: 'sb', groups: [], tag: { x: 200, y: 128, text: 'MIC' } },
-  { id: 'sb-thru', d: 'M230,145 H400', kind: 'hidden', to: 'sb', groups: [] },
-  { id: 'sb-pb', d: 'M400,145 C435,145 435,145 470,145', kind: 'cable', to: 'pb', groups: [], tag: { x: 435, y: 128, text: 'MIC' } },
-  { id: 'pb-in', d: 'M470,145 H505 V105 H545', kind: 'trace', to: 'pb', groups: [] },
-  { id: 'pb-normal', d: 'M545,105 V175', kind: 'trace', to: 'pb', groups: [] },
-  { id: 'pb-out1', d: 'M545,175 V228 H710', kind: 'trace', to: 'pb', groups: [] },
-  { id: 'pb-pre1', d: 'M710,228 C750,228 750,205 790,205', kind: 'cable', to: 'pre1', groups: [] },
-  { id: 'pre1-thru', d: 'M790,205 H970', kind: 'hidden', to: 'pre1', groups: [] },
-  { id: 'pre1-ch', d: 'M970,205 C1060,205 1060,285 960,285 L200,285 C125,285 125,300 125,353', kind: 'cable', to: 'in', groups: [], tag: { x: 1010, y: 268, text: 'LINE' } },
-  { id: 'patchcord', d: 'M545,105 C560,172 625,140 640,175', kind: 'patch', to: 'pb', groups: [] },
-  { id: 'pb-out2', d: 'M640,175 V205 H710', kind: 'trace', to: 'pb', groups: [] },
-  { id: 'pb-pre2', d: 'M710,205 C750,205 750,95 790,95', kind: 'cable', to: 'pre2', groups: [] },
-  { id: 'pre2-thru', d: 'M790,95 H970', kind: 'hidden', to: 'pre2', groups: [] },
-  { id: 'in-hpf', d: 'M125,353 V385 H280', kind: 'trace', to: 'hpf', groups: [] },
-  { id: 'hpf-ins', d: 'M280,385 H410', kind: 'trace', to: 'ins', groups: ['insert'] },
-  { id: 'ins-send', d: 'M410,385 V545 H430', kind: 'cable', to: 'comp', groups: ['insert'], tag: { x: 380, y: 470, text: 'SEND' } },
-  { id: 'ins-ret', d: 'M430,545 H450 V385 H580', kind: 'cable', to: 'eq', groups: ['insert'], tag: { x: 484, y: 470, text: 'RETUR' } },
-  { id: 'eq-pre', d: 'M580,385 H670', kind: 'trace', to: 'eq', groups: [] },
-  { id: 'pre-aux2', d: 'M670,385 V550', kind: 'trace', to: 'aux2', groups: ['send'], tag: { x: 670, y: 470, text: 'PRE' } },
-  { id: 'aux2-hp', d: 'M670,550 V660', kind: 'cable', to: 'hp', groups: ['send'] },
-  { id: 'pre-mute', d: 'M670,385 H750', kind: 'trace', to: 'mute', groups: [] },
-  { id: 'mute-fader', d: 'M750,385 H890', kind: 'trace', to: 'fader', groups: [] },
-  { id: 'fader-post', d: 'M890,385 H990', kind: 'trace', to: 'fader', groups: [] },
-  { id: 'post-aux1', d: 'M990,385 V550', kind: 'trace', to: 'aux1', groups: ['send'], tag: { x: 990, y: 470, text: 'POST' } },
-  { id: 'aux1-rev', d: 'M990,550 V660', kind: 'cable', to: 'rev', groups: ['send'] },
-  { id: 'rev-ret', d: 'M990,660 H1220', kind: 'cable', to: 'ret', groups: ['send'], tag: { x: 1105, y: 643, text: 'WET' } },
-  { id: 'ret-bus', d: 'M1220,660 V385', kind: 'trace', to: 'bus', groups: ['send'] },
-  { id: 'post-pan', d: 'M990,385 H1075', kind: 'trace', to: 'pan', groups: [] },
-  { id: 'pan-bus', d: 'M1075,385 H1220', kind: 'trace', to: 'bus', groups: [] },
-  { id: 'bus-master', d: 'M1220,385 H1375', kind: 'trace', to: 'master', groups: [] },
-  { id: 'master-spk', d: 'M1375,385 H1530', kind: 'cable', to: 'spk', groups: [] },
-]
-
-/* Points where a copy is taken off the channel */
-export const TAPS = [
-  { x: 670, y: 385, label: 'PRE' },
-  { x: 990, y: 385, label: 'POST' },
-]
-
 /* The bay's first two columns, in Patchbay's PatchPoint shape */
 export const BAY_POINTS: BayPoint[] = [
   { id: 'top-1', label: 'Stageboks kanal 1', shorthand: 'STGBX 1', sig: 'mic', norm: 'half', deviceId: 'sb', port: 'OUT 1', dir: 'out' },
@@ -303,11 +257,6 @@ export const BAY_POINTS: BayPoint[] = [
   { id: 'btm-1', label: 'Preamp 1 indgang', shorthand: 'PRE 1', sig: 'mic', norm: 'half', deviceId: 'pre1', port: 'IN', dir: 'in' },
   { id: 'btm-2', label: 'Preamp 2 indgang', shorthand: 'PRE 2', sig: 'mic', norm: 'half', deviceId: 'pre2', port: 'IN', dir: 'in' },
 ]
-
-export const JACKS = {
-  top: [{ x: 545, y: 105 }, { x: 640, y: 105 }],
-  btm: [{ x: 545, y: 175 }, { x: 640, y: 175 }],
-}
 
 export const DEFAULT_RIG: RigState = { cable: false, normal: 'half', mute: false, fader: 75, gain: 55 }
 
@@ -323,49 +272,3 @@ export function gainState(gain: number): GainState {
   return 'sund'
 }
 
-/* Every way the signal can run with the controls as they are */
-export function routesFor(rig: RigState): Route[] {
-  const trunk = ['mic-sb', 'sb-thru', 'sb-pb', 'pb-in']
-  const out: Route[] = []
-  if (rig.cable) out.push({ kind: 'patch', segments: [...trunk, 'patchcord', 'pb-out2', 'pb-pre2', 'pre2-thru'] })
-
-  const normalBroken = rig.cable && rig.normal === 'full'
-  if (normalBroken) return out
-
-  const main = [...trunk, 'pb-normal', 'pb-out1', 'pb-pre1', 'pre1-thru', 'pre1-ch', 'in-hpf', 'hpf-ins', 'ins-send', 'ins-ret', 'eq-pre']
-  out.push({ kind: 'pre', segments: [...main, 'pre-aux2', 'aux2-hp'] })
-  if (rig.mute) {
-    out.push({ kind: 'dry', segments: [...main, 'pre-mute'] })
-    return out
-  }
-  const toFader = [...main, 'pre-mute', 'mute-fader']
-  if (rig.fader <= 0) {
-    out.push({ kind: 'dry', segments: toFader })
-    return out
-  }
-  const afterFader = [...toFader, 'fader-post']
-  out.push({ kind: 'dry', segments: [...afterFader, 'post-pan', 'pan-bus', 'bus-master', 'master-spk'] })
-  out.push({ kind: 'post', segments: [...afterFader, 'post-aux1', 'aux1-rev', 'rev-ret', 'ret-bus', 'bus-master', 'master-spk'] })
-  return out
-}
-
-/* Units that get signal. A route that ends early stops in the unit it reached */
-export function liveUnits(rig: RigState): Set<string> {
-  const seg = new Map(SEGMENTS.map(s => [s.id, s]))
-  const live = new Set<string>(['mic'])
-  for (const r of routesFor(rig)) for (const id of r.segments) {
-    const s = seg.get(id)
-    if (s) live.add(s.to)
-  }
-  return live
-}
-
-export function liveSegments(rig: RigState): Set<string> {
-  const live = new Set<string>()
-  for (const r of routesFor(rig)) for (const id of r.segments) live.add(id)
-  return live
-}
-
-export function unitById(id: string): Unit | undefined {
-  return UNITS.find(u => u.id === id)
-}
