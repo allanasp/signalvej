@@ -3,6 +3,8 @@ import type { RigState, TheoryId, ViewMode } from '~/types/signalvej'
 import type { TryOut } from '~/components/TroubleShoot.vue'
 import { DEFAULT_RIG, THEORY_NAME, gainState } from '~/data/rig'
 import { computeFlow, walkOrder } from '~/data/engine'
+import { PRESETS } from '~/data/presets'
+import type { BoardTool } from '~/components/SignalBoard.vue'
 
 const SITE = 'https://signalvej.allanasp.dk'
 const REPO = 'https://github.com/allanasp/signalvej'
@@ -11,13 +13,17 @@ const { t, tm, rt, locale } = useI18n()
 const { theoryName } = useText()
 const switchLocalePath = useSwitchLocalePath()
 const reduced = useReducedMotion()
-const { board, byId, move, loadPreset } = useBoard()
+const { board, byId, move, loadPreset, add, connect, removeNode } = useBoard()
+const text = useText()
 
 const rig = reactive<RigState>({ ...DEFAULT_RIG })
 const view = ref<ViewMode>('all')
 const playing = ref(false)
 const selected = ref<string>('mic')
 const theoryTab = ref<TheoryId>('niveauer')
+const tool = ref<BoardTool>('select')
+const boardRef = ref<{ pointAt: (x: number, y: number) => { x: number, y: number } | null, edgeAt: (x: number, y: number) => string | null } | null>(null)
+const wrapRef = ref<HTMLElement | null>(null)
 
 const flow = computed(() => computeFlow(board.value, rig))
 const steps = computed(() => walkOrder(board.value))
@@ -68,6 +74,83 @@ function tryOut(setup: TryOut) {
   playing.value = true
   nextTick(() => document.getElementById('tavle')?.scrollIntoView({ behavior: reduced.value ? 'auto' : 'smooth', block: 'start' }))
 }
+
+/* ---------- The canvas: adding, cabling and removing ---------- */
+
+function nameOf(id: string): string {
+  const n = byId.value.get(id)
+  return n ? text.unit(n).name : id
+}
+
+/* The middle of the part of the board that is on screen, in board units */
+function visibleMiddle(): { x: number, y: number } | undefined {
+  const el = wrapRef.value
+  if (!el) return undefined
+  const r = el.getBoundingClientRect()
+  const top = Math.max(r.top, 0)
+  const bottom = Math.min(r.bottom, window.innerHeight)
+  const left = Math.max(r.left, 0)
+  const right = Math.min(r.right, window.innerWidth)
+  return boardRef.value?.pointAt((left + right) / 2, (top + bottom) / 2) ?? undefined
+}
+
+function placed(id: string, key: 'added' | 'inserted') {
+  selected.value = id
+  notice.value = t(`canvas.${key}`, { name: nameOf(id) })
+}
+
+function addUnit(type: string) {
+  const node = add(type, { near: visibleMiddle() })
+  if (node) placed(node.id, 'added')
+}
+
+function dropUnit(type: string, clientX: number, clientY: number) {
+  const at = boardRef.value?.pointAt(clientX, clientY)
+  if (!at) {
+    notice.value = t('canvas.dropOutside')
+    return
+  }
+  const isSource = type === 'mic' || type === 'guitar' || type === 'synth'
+  const into = isSource ? null : boardRef.value?.edgeAt(at.x, at.y)
+  const node = add(type, into ? { into, at } : { at })
+  if (node) placed(node.id, into ? 'inserted' : 'added')
+}
+
+function lay(from: string, to: string, fromPort: string) {
+  const edge = connect(from, to, fromPort)
+  notice.value = edge
+    ? t('canvas.connected', { from: nameOf(from), to: nameOf(to) })
+    : t('canvas.notConnected', { to: nameOf(to) })
+}
+
+function removeUnit(id = selected.value) {
+  if (!id || !byId.value.has(id)) return
+  const name = nameOf(id)
+  removeNode(id)
+  notice.value = t('canvas.removed', { name })
+  selected.value = board.value.nodes[0]?.id ?? ''
+}
+
+function choosePreset(id: string) {
+  const p = PRESETS.find(x => x.id === id)
+  if (!p) return
+  const name = text.presetName(p)
+  if (!window.confirm(t('add.confirm', { name }))) return
+  loadPreset(p.id)
+  notice.value = t('add.loaded', { name })
+  selected.value = board.value.nodes[0]?.id ?? ''
+}
+
+/* A canvas message stays a few seconds, then the board is clear again */
+let noteTimer: ReturnType<typeof setTimeout> | null = null
+watch(notice, (v) => {
+  if (noteTimer) clearTimeout(noteTimer)
+  if (v) noteTimer = setTimeout(() => (notice.value = ''), 6000)
+})
+
+watch(tool, (v) => {
+  if (v === 'cable') notice.value = t('canvas.cableMode')
+})
 
 function reset() {
   Object.assign(rig, DEFAULT_RIG)
@@ -211,21 +294,36 @@ useSeoMeta({
           </div>
 
           <p class="sr-only" aria-live="polite">{{ status }}</p>
-          <p v-if="notice" class="note" role="status">{{ notice }}</p>
 
           <div class="stage">
-            <div class="board-wrap" tabindex="0" role="region" :aria-label="t('page.region')">
-              <SignalBoard
-                :board="board"
-                :flow="flow"
-                :rig="rig"
-                :view="view"
-                :playing="playing"
-                :selected="selected"
-                :reduced="reduced"
-                @select="selected = $event"
-                @move="move"
+            <div class="canvas">
+              <BoardToolbar
+                v-model:tool="tool"
+                :can-remove="!!selected && has(selected)"
+                @add="addUnit"
+                @drop="dropUnit"
+                @preset="choosePreset"
+                @remove="removeUnit()"
               />
+              <p class="canvas-note" role="status" :class="{ 'is-empty': !notice }">{{ notice }}</p>
+              <div ref="wrapRef" class="board-wrap" tabindex="0" role="region" :aria-label="t('page.region')">
+                <SignalBoard
+                  ref="boardRef"
+                  :board="board"
+                  :flow="flow"
+                  :rig="rig"
+                  :view="view"
+                  :playing="playing"
+                  :selected="selected"
+                  :reduced="reduced"
+                  :tool="tool"
+                  @select="selected = $event"
+                  @move="move"
+                  @connect="lay"
+                  @remove="removeUnit"
+                  @hint="notice = t(`canvas.${$event}`)"
+                />
+              </div>
             </div>
             <UnitPanel
               v-if="node"
@@ -250,10 +348,6 @@ useSeoMeta({
             <li><span class="sym sym--warn" aria-hidden="true" />{{ t('page.legend.warn') }}</li>
             <li v-if="silentCount > 0" class="legend-note">{{ t('page.legend.silent', { n: silentCount }, silentCount) }}</li>
           </ul>
-          <section class="build" aria-labelledby="byg-title">
-            <h3 id="byg-title" class="h3">{{ t('page.build') }}</h3>
-            <AddUnit @added="selected = $event" />
-          </section>
           <p v-if="reduced" class="note">{{ t('page.reduced') }}</p>
 
           <template #fallback>
@@ -462,9 +556,44 @@ main {
   align-items: flex-start;
 }
 
-.board-wrap {
+.canvas {
+  position: relative;
   flex: 999 1 1100px;
-  background: var(--sv-board);
+  min-width: 0;
+}
+
+/* Messages from the canvas float at its bottom edge, so the page does not jump when one appears */
+.canvas-note {
+  position: absolute;
+  left: 76px;
+  right: var(--space-md);
+  bottom: var(--space-md);
+  z-index: 2;
+  width: fit-content;
+  max-width: 40rem;
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-surface-raised, #20201d);
+  border: 1px solid var(--sv-line-2);
+  color: var(--sv-ink);
+  font-size: 0.9375rem;
+  pointer-events: none;
+}
+
+/* Kept in the page while empty, so screen readers still hear the next message */
+.canvas-note.is-empty {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+/* A dotted canvas. The left padding keeps the units clear of the floating toolbar */
+.board-wrap {
+  padding-left: 64px;
+  background-color: var(--sv-board);
+  background-image: radial-gradient(circle, #46453d 1.2px, transparent 1.6px);
+  background-size: 24px 24px;
+  background-position: 12px 12px;
   min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--sv-line);
@@ -558,12 +687,6 @@ main {
   border-radius: 0;
   background: none;
   border: 2px dashed var(--sv-warn);
-}
-
-.build {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
 }
 
 .h3 {

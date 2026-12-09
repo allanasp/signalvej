@@ -4,7 +4,14 @@
     "description": "An interactive board about signal flow in the recording studio: follow the signal from microphone through stagebox, patchbay, preamp and channel strip to the monitors. With levels, inserts and aux sends, troubleshooting and electrical theory.",
     "ogAlt": "Signalvej: a board with a microphone, patchbay, preamp, channel strip and speakers connected by cables",
     "learningName": "Signalvej: studio signal flow",
-    "about": ["Signal flow", "Audio engineering", "Patchbay", "Gain staging", "Decibels", "Impedance"]
+    "about": [
+      "Signal flow",
+      "Audio engineering",
+      "Patchbay",
+      "Gain staging",
+      "Decibels",
+      "Impedance"
+    ]
   },
   "page": {
     "skip": "Skip to the signal path",
@@ -18,7 +25,11 @@
     "stop": "Stop signal",
     "signal": "Signal",
     "view": "Show",
-    "views": { "all": "Whole path", "insert": "Insert only", "send": "Send and return only" },
+    "views": {
+      "all": "Whole path",
+      "insert": "Insert only",
+      "send": "Send and return only"
+    },
     "patchbay": "Patchbay",
     "cable": "Patch cable from stagebox 1 to preamp 2",
     "normalling": "Normalling",
@@ -84,11 +95,39 @@
       "gain": "GAIN {state}",
       "passive": "PASSIVE"
     },
-    "gain": { "lav": "LOW", "sund": "OK", "klip": "CLIP" },
-    "short": { "mic": "MIC", "inst": "INST", "line": "LINE", "speaker": "SPKR", "sound": "SOUND" },
-    "tag": { "MIC": "MIC", "LINE": "LINE", "SEND": "SEND", "RETUR": "RETURN", "PRE": "PRE", "POST": "POST", "WET": "WET" },
-    "bay": { "half": "HALF-NORMALLED", "full": "FULLY NORMALLED", "broken": "BROKEN" },
-    "state": { "silent": "silent", "muted": "muted", "off": "switched off", "level": "wrong level", "live": "has signal" },
+    "gain": {
+      "lav": "LOW",
+      "sund": "OK",
+      "klip": "CLIP"
+    },
+    "short": {
+      "mic": "MIC",
+      "inst": "INST",
+      "line": "LINE",
+      "speaker": "SPKR",
+      "sound": "SOUND"
+    },
+    "tag": {
+      "MIC": "MIC",
+      "LINE": "LINE",
+      "SEND": "SEND",
+      "RETUR": "RETURN",
+      "PRE": "PRE",
+      "POST": "POST",
+      "WET": "WET"
+    },
+    "bay": {
+      "half": "HALF-NORMALLED",
+      "full": "FULLY NORMALLED",
+      "broken": "BROKEN"
+    },
+    "state": {
+      "silent": "silent",
+      "muted": "muted",
+      "off": "switched off",
+      "level": "wrong level",
+      "live": "has signal"
+    },
     "in": "in: {level}",
     "out": "out: {level}",
     "unitAria": "{name}, {state}. {levels}. Show explanation. Arrow keys move the unit."
@@ -133,7 +172,10 @@
     "exists": "That cable already exists.",
     "removeNode": "Remove {name} from the board",
     "removed": "{name} has been removed.",
-    "port": { "out1": "to preamp 1", "out2": "to preamp 2" }
+    "port": {
+      "out1": "to preamp 1",
+      "out2": "to preamp 2"
+    }
   },
   "add": {
     "legend": "Add a unit",
@@ -169,5 +211,23 @@
     "inst": "Instrument level has a high output impedance. Use a DI box or a Hi-Z input.",
     "want-inst": "{got} into a unit that is built for instrument and line level.",
     "other": "{got} does not fit an input that is built for {want}."
+  },
+  "canvas": {
+    "toolbar": "Board tools",
+    "select": "Select and move",
+    "cable": "Lay a cable: drag from one unit to another",
+    "presets": "Setups",
+    "remove": "Remove the selected unit",
+    "dragHint": "Drag a unit onto the board, or click to add it. Drop it on a cable and it goes in series.",
+    "savedHint": "The board is saved in your browser. A new setup replaces it.",
+    "added": "{name} is on the board.",
+    "inserted": "{name} now sits in series on the cable.",
+    "connected": "Cable laid from {from} to {to}.",
+    "notConnected": "That cable cannot be laid. It may already exist, or {to} has no input.",
+    "noOut": "That unit has no output. Drag the cable from a unit that passes the signal on.",
+    "dropOnUnit": "Drop the cable on the unit it should go into.",
+    "dropOutside": "Drop the unit inside the board.",
+    "removed": "{name} has been removed from the board.",
+    "cableMode": "The cable tool is on. Drag from one unit to another to lay a cable."
   }
 }
