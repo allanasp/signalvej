@@ -326,9 +326,9 @@ function showPatch(on: boolean, animate: boolean) {
   if (on) {
     gsap.set(g, { autoAlpha: 1 })
     gsap.timeline()
-      .fromTo(plugs[0] ?? [], { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.25, ease: 'back.out(3)' })
+      .fromTo(plugs[0] ?? [], { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.25, ease: 'power2.out' })
       .fromTo(cord, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.7, ease: 'power2.inOut' })
-      .fromTo(plugs[1] ?? [], { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.25, ease: 'back.out(3)' }, '-=0.1')
+      .fromTo(plugs[1] ?? [], { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.25, ease: 'power2.out' }, '-=0.1')
   }
   else {
     gsap.timeline()
@@ -352,8 +352,8 @@ function intro() {
   if (!cableLayer.value) return
   const cables = cableLayer.value.querySelectorAll('.seg-core, .seg-trace')
   gsap.timeline()
-    .from([...unitEls.values()], { opacity: 0, y: 8, duration: 0.5, stagger: 0.025, ease: 'power2.out', clearProps: 'opacity,transform' })
-    .from(cables, { drawSVG: '0% 0%', duration: 0.6, stagger: 0.03, ease: 'power1.inOut', clearProps: 'all' }, 0.2)
+    .from([...unitEls.values()], { opacity: 0, y: 8, duration: 0.4, stagger: 0.012, ease: 'power2.out', clearProps: 'opacity,transform' })
+    .from(cables, { drawSVG: '0% 0%', duration: 0.45, stagger: 0.012, ease: 'power1.inOut', clearProps: 'all' }, 0.15)
 }
 
 /* A new unit pops in and its cables are drawn */
@@ -361,7 +361,7 @@ function greet(ids: string[]) {
   if (props.reduced) return
   for (const id of ids) {
     const g = unitEls.get(id)
-    if (g) gsap.from(g, { opacity: 0, scale: 0.9, transformOrigin: '50% 50%', duration: 0.4, ease: 'back.out(2)', clearProps: 'opacity,transform' })
+    if (g) gsap.from(g, { opacity: 0, scale: 0.9, transformOrigin: '50% 50%', duration: 0.3, ease: 'power2.out', clearProps: 'opacity,transform' })
   }
   const cords = cableLayer.value?.querySelectorAll<SVGPathElement>(ids.map(id => `[data-ends~="${CSS.escape(id)}"] .seg-core`).join(','))
   if (cords?.length) gsap.from(cords, { drawSVG: '0% 0%', duration: 0.6, ease: 'power2.inOut', clearProps: 'all' })
@@ -417,7 +417,7 @@ watch(() => props.board.edges.length, () => nextTick(() => applyView(false)))
 watch(() => props.selected, (id) => {
   if (!id || props.reduced) return
   const ring = unitEls.get(id)?.querySelector('.u-ring')
-  if (ring) gsap.fromTo(ring, { opacity: 1, scale: 1.08, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.5)' })
+  if (ring) gsap.fromTo(ring, { opacity: 1, scale: 1.08, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.3, ease: 'power2.out' })
 })
 </script>
 
@@ -591,7 +591,7 @@ watch(() => props.selected, (id) => {
 
 .band {
   font-size: 16px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   fill: var(--sv-ink-3);
 }
 
@@ -602,7 +602,7 @@ watch(() => props.selected, (id) => {
 
 .empty {
   font-size: 22px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.04em;
   text-anchor: middle;
   fill: var(--sv-ink-3);
 }
@@ -652,8 +652,8 @@ watch(() => props.selected, (id) => {
 }
 
 .tag text {
-  font-size: 13px;
-  letter-spacing: 0.1em;
+  font-size: 14px;
+  letter-spacing: 0.04em;
   text-anchor: middle;
   fill: var(--sv-ink-2);
 }
@@ -665,8 +665,8 @@ watch(() => props.selected, (id) => {
 }
 
 .tap text {
-  font-size: 13px;
-  letter-spacing: 0.1em;
+  font-size: 14px;
+  letter-spacing: 0.04em;
   text-anchor: middle;
   fill: var(--sv-ink-2);
 }
@@ -697,7 +697,7 @@ watch(() => props.selected, (id) => {
   stroke: var(--sv-ink-3);
 }
 
-/* A level that does not fit gets a dashed warning frame and the word NIVEAU! */
+/* A level that does not fit gets a dashed warning frame and the word NIVEAU */
 .unit.is-warn .u-body {
   stroke: var(--sv-warn);
   stroke-width: 2;
@@ -762,14 +762,14 @@ watch(() => props.selected, (id) => {
 }
 
 .u-level {
-  font-size: 14px;
-  letter-spacing: 0.08em;
+  font-size: 15px;
+  letter-spacing: 0.03em;
   fill: var(--sv-ink-2);
 }
 
 .u-status {
-  font-size: 13px;
-  letter-spacing: 0.14em;
+  font-size: 14px;
+  letter-spacing: 0.04em;
   fill: var(--sv-ink-3);
 }
 
@@ -812,15 +812,15 @@ watch(() => props.selected, (id) => {
 }
 
 .jack-label {
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  font-size: 14px;
+  letter-spacing: 0.04em;
   text-anchor: middle;
   fill: var(--sv-ink-2);
 }
 
 .bay-mode {
-  font-size: 12px;
-  letter-spacing: 0.12em;
+  font-size: 13px;
+  letter-spacing: 0.04em;
   fill: var(--sv-ink-2);
 }
 
@@ -830,8 +830,8 @@ watch(() => props.selected, (id) => {
 }
 
 .broken text {
-  font-size: 13px;
-  letter-spacing: 0.1em;
+  font-size: 14px;
+  letter-spacing: 0.04em;
   fill: var(--sv-warn);
   text-anchor: end;
 }

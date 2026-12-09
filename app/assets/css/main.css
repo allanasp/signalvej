@@ -58,9 +58,6 @@ body {
 .theory-prose strong {
   color: var(--sv-ink);
   font-weight: 400;
-  font-family: 'Staatliches', sans-serif;
-  letter-spacing: 0.04em;
-  font-size: 1.1em;
 }
 
 .figure {
@@ -74,11 +71,8 @@ body {
 }
 
 .caption {
-  font-family: 'Staatliches', sans-serif;
   font-size: 0.9375rem;
-  letter-spacing: 0.1em;
   color: var(--sv-ink-3);
-  text-transform: uppercase;
 }
 
 .readout {
@@ -86,4 +80,43 @@ body {
   font-size: 1.625rem;
   line-height: 1.2;
   color: var(--sv-ink);
+}
+
+/*
+ * Blue means signal. Only the play button stays primary; the other buttons are neutral,
+ * so the lit path on the board is what draws the eye
+ */
+.gt-btn.gt-btn--secondary {
+  background-color: var(--color-surface-raised, #20201d);
+  border-color: var(--sv-line-2);
+  color: var(--sv-ink);
+}
+
+.gt-btn.gt-btn--secondary:hover:not(:disabled) {
+  background-color: #2a2a26;
+  border-color: var(--sv-ink-3);
+}
+
+.gt-btn.gt-btn--outlined {
+  background-color: transparent;
+  border-color: var(--sv-line-2);
+  color: var(--sv-ink-2);
+}
+
+.gt-btn.gt-btn--outlined:hover:not(:disabled) {
+  background-color: var(--color-surface-alt, #1b1b18);
+  border-color: var(--sv-ink-3);
+  color: var(--sv-ink);
+}
+
+/* Removing a unit is quiet, red only in its text */
+.gt-btn.gt-btn--negative {
+  background-color: transparent;
+  border-color: rgba(240, 140, 120, 0.35);
+  color: #f08c78;
+}
+
+.gt-btn.gt-btn--negative:hover:not(:disabled) {
+  background-color: rgba(240, 140, 120, 0.08);
+  border-color: #f08c78;
 }
