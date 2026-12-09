@@ -128,7 +128,7 @@ svg {
 .lbl {
   font-family: 'Staatliches', sans-serif;
   font-size: 14px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   fill: var(--sv-ink-2);
 }
 
@@ -138,8 +138,8 @@ svg {
 
 .tap {
   font-family: 'Staatliches', sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.1em;
+  font-size: 13px;
+  letter-spacing: 0.04em;
   fill: var(--sv-ink);
 }
 

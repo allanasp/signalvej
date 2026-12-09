@@ -16,6 +16,7 @@
     "loading": "Drawing the signal path …",
     "play": "Play signal",
     "stop": "Stop signal",
+    "signal": "Signal",
     "view": "Show",
     "views": { "all": "Whole path", "insert": "Insert only", "send": "Send and return only" },
     "patchbay": "Patchbay",
@@ -41,7 +42,7 @@
       "wet": "Reverb tail",
       "patch": "Patch cable",
       "dead": "Dotted line: no signal",
-      "warn": "Dashed frame and LEVEL!: wrong level",
+      "warn": "Dashed frame and LEVEL: wrong level",
       "silent": "{n} output is silent right now. Look for SILENT on the units. | {n} outputs are silent right now. Look for SILENT on the units."
     },
     "build": "Build on the board",
@@ -79,7 +80,7 @@
       "silent": "SILENT",
       "muted": "MUTED",
       "off": "OFF",
-      "level": "LEVEL!",
+      "level": "LEVEL",
       "gain": "GAIN {state}",
       "passive": "PASSIVE"
     },

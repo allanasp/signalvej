@@ -16,6 +16,7 @@
     "loading": "Tegner signalvejen …",
     "play": "Afspil signal",
     "stop": "Stop signal",
+    "signal": "Signal",
     "view": "Vis",
     "views": { "all": "Hele vejen", "insert": "Kun insert", "send": "Kun send og return" },
     "patchbay": "Patchbay",
@@ -41,7 +42,7 @@
       "wet": "Efterklang",
       "patch": "Patchkabel",
       "dead": "Stiplet linje: intet signal",
-      "warn": "Stiplet ramme og NIVEAU!: forkert niveau",
+      "warn": "Stiplet ramme og NIVEAU: forkert niveau",
       "silent": "{n} udgang er tavs lige nu. Se TAVS på enhederne. | {n} udgange er tavse lige nu. Se TAVS på enhederne."
     },
     "build": "Byg videre på tavlen",
@@ -79,7 +80,7 @@
       "silent": "TAVS",
       "muted": "MUTED",
       "off": "SLUKKET",
-      "level": "NIVEAU!",
+      "level": "NIVEAU",
       "gain": "GAIN {state}",
       "passive": "PASSIV"
     },

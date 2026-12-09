@@ -158,7 +158,7 @@ function doRemoveNode() {
 
     <div class="nav">
       <GTButton variant="outlined" :disabled="stepIndex <= 0" @click="emit('step', -1)">{{ t('panel.prev') }}</GTButton>
-      <GTButton variant="primary" :disabled="stepIndex >= steps.length - 1" @click="emit('step', 1)">{{ t('panel.next') }}</GTButton>
+      <GTButton variant="secondary" :disabled="stepIndex >= steps.length - 1" @click="emit('step', 1)">{{ t('panel.next') }}</GTButton>
     </div>
 
     <section class="edit" aria-labelledby="edit-title">
@@ -222,11 +222,8 @@ function doRemoveNode() {
   margin: 0;
   display: flex;
   gap: var(--space-sm);
-  font-family: 'Staatliches', sans-serif;
   font-size: 0.875rem;
-  letter-spacing: 0.12em;
   color: var(--sv-ink-3);
-  text-transform: uppercase;
 }
 
 .body {
@@ -353,8 +350,11 @@ function doRemoveNode() {
   gap: var(--space-xs);
 }
 
+/* A label, not a heading in the type sense, so it keeps the body face */
 .cables-title {
   margin: var(--space-xs) 0 0;
+  font-family: 'Alata', system-ui, sans-serif;
+  letter-spacing: 0;
   font-size: 0.875rem;
   font-weight: 400;
   color: var(--sv-ink-3);

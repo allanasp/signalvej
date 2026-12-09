@@ -175,7 +175,8 @@ useSeoMeta({
 
         <ClientOnly>
           <div class="controls">
-            <div class="control-group">
+            <div class="control-group control-group--signal" role="group" aria-labelledby="signal-label">
+              <p id="signal-label" class="group-label">{{ t('page.signal') }}</p>
               <GTButton :variant="playing ? 'secondary' : 'primary'" :aria-pressed="playing" @click="playing = !playing">
                 {{ playing ? t('page.stop') : t('page.play') }}
               </GTButton>
@@ -185,7 +186,7 @@ useSeoMeta({
                   v-for="v in VIEWS"
                   :key="v.id"
                   size="sm"
-                  :variant="view === v.id ? 'primary' : 'outlined'"
+                  :variant="view === v.id ? 'secondary' : 'outlined'"
                   :aria-pressed="view === v.id"
                   @click="view = v.id"
                 >
@@ -345,8 +346,6 @@ useSeoMeta({
 }
 
 .lang {
-  font-family: 'Staatliches', sans-serif;
-  letter-spacing: 0.12em;
   color: var(--sv-ink);
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -367,8 +366,6 @@ useSeoMeta({
 
 .kicker {
   margin: 0;
-  font-family: 'Staatliches', sans-serif;
-  letter-spacing: 0.14em;
   color: var(--sv-ink-3);
 }
 
@@ -410,19 +407,30 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   gap: var(--space-md);
   margin: 0;
-  padding: var(--space-md);
+  padding: var(--space-lg);
   border: 1px solid var(--sv-line);
   background: var(--color-background-alt, #121210);
   min-width: 0;
 }
 
-.control-group legend {
-  padding: 0 var(--space-xs);
-  font-family: 'Staatliches', sans-serif;
-  letter-spacing: 0.12em;
+/* The legend floats, so it sits inside the box and every group starts at the same top edge */
+.control-group legend,
+.group-label {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
   color: var(--sv-ink-3);
+}
+
+.control-group--signal {
+  flex-direction: column;
+  align-items: flex-start;
+  flex-wrap: nowrap;
 }
 
 .seg {
@@ -628,6 +636,11 @@ main {
 
 .issue-links a:hover {
   color: var(--sv-signal);
+}
+
+/* Seven tabs are wider than a phone. They wrap, so the page never gets wider than the screen */
+.section :deep(.gt-tabs__list) {
+  flex-wrap: wrap;
 }
 
 .topics {

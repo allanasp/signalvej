@@ -96,7 +96,7 @@ function doPreset() {
         <GTSelect v-if="where === 'copy'" v-model="from" :options="fromOptions" :label="t('add.copyFrom')" :placeholder="t('add.chooseUnit')" />
       </template>
       <p v-else class="hint">{{ t('add.sourceHint') }}</p>
-      <GTButton variant="primary" @click="doAdd">{{ t('add.add') }}</GTButton>
+      <GTButton variant="secondary" @click="doAdd">{{ t('add.add') }}</GTButton>
     </fieldset>
 
     <fieldset class="group">
@@ -124,16 +124,19 @@ function doPreset() {
   align-items: flex-start;
   gap: var(--space-sm);
   margin: 0;
-  padding: var(--space-md);
+  padding: var(--space-lg);
   border: 1px solid var(--sv-line);
   background: var(--color-background-alt, #121210);
   min-width: 0;
 }
 
+/* Floated, so the legend sits inside the box like the controls above the board */
 .group legend {
-  padding: 0 var(--space-xs);
-  font-family: 'Staatliches', sans-serif;
-  letter-spacing: 0.12em;
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--space-xs);
+  padding: 0;
+  font-size: 0.9375rem;
   color: var(--sv-ink-3);
 }
 

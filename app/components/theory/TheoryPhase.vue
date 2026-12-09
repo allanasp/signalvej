@@ -90,7 +90,7 @@ svg {
 .lbl {
   font-family: 'Staatliches', sans-serif;
   font-size: 13px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.04em;
   fill: var(--sv-ink-2);
 }
 
