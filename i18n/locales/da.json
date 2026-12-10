@@ -228,6 +228,10 @@
     "dropOnUnit": "Slip kablet på den enhed, det skal ind i.",
     "dropOutside": "Slip enheden inde på tavlen.",
     "removed": "{name} er fjernet fra tavlen.",
-    "cableMode": "Kabelværktøjet er valgt. Træk fra en enhed til en anden for at lægge et kabel."
+    "cableMode": "Kabelværktøjet er valgt. Træk fra en enhed til en anden for at lægge et kabel.",
+    "zoom": "Zoom på tavlen",
+    "zoomIn": "Zoom ind",
+    "zoomOut": "Zoom ud",
+    "phoneHint": "Tavlen fortsætter til højre. Stryg til siden, eller knib med to fingre for at zoome. Tryk på en enhed for at vælge den, og træk den så."
   }
 }
