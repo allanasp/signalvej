@@ -5,6 +5,8 @@ import { DEFAULT_RIG, THEORY_NAME, gainState } from '~/data/rig'
 import { computeFlow, walkOrder } from '~/data/engine'
 import { PRESETS } from '~/data/presets'
 import type { BoardTool } from '~/components/SignalBoard.vue'
+import { ChevronRight, Minus, Plus } from 'lucide-vue-next'
+import { ZOOM_MAX, ZOOM_MIN } from '~/composables/useBoardZoom'
 
 const SITE = 'https://signalvej.allanasp.dk'
 const REPO = 'https://github.com/allanasp/signalvej'
@@ -152,6 +154,12 @@ watch(tool, (v) => {
   if (v === 'cable') notice.value = t('canvas.cableMode')
 })
 
+/* On a phone the board scrolls sideways and zooms. The first message says so */
+const { narrow, zoom, style: zoomStyle, moreRight, zoomIn, zoomOut } = useBoardZoom(wrapRef)
+watch(narrow, (v) => {
+  if (v) notice.value = t('canvas.phoneHint')
+})
+
 function reset() {
   Object.assign(rig, DEFAULT_RIG)
   view.value = 'all'
@@ -296,7 +304,7 @@ useSeoMeta({
           <p class="sr-only" aria-live="polite">{{ status }}</p>
 
           <div class="stage">
-            <div class="canvas">
+            <div :class="['canvas', { 'is-narrow': narrow }]">
               <BoardToolbar
                 v-model:tool="tool"
                 :can-remove="!!selected && has(selected)"
@@ -306,7 +314,19 @@ useSeoMeta({
                 @remove="removeUnit()"
               />
               <p class="canvas-note" role="status" :class="{ 'is-empty': !notice }">{{ notice }}</p>
-              <div ref="wrapRef" class="board-wrap" tabindex="0" role="region" :aria-label="t('page.region')">
+              <div v-if="narrow" class="zoom" role="group" :aria-label="t('canvas.zoom')">
+                <button type="button" class="zoom-btn" :aria-label="t('canvas.zoomOut')" :disabled="zoom <= ZOOM_MIN" @click="zoomOut">
+                  <Minus :size="18" :stroke-width="1.75" aria-hidden="true" />
+                </button>
+                <span class="zoom-level">{{ Math.round(zoom * 100) }} %</span>
+                <button type="button" class="zoom-btn" :aria-label="t('canvas.zoomIn')" :disabled="zoom >= ZOOM_MAX" @click="zoomIn">
+                  <Plus :size="18" :stroke-width="1.75" aria-hidden="true" />
+                </button>
+              </div>
+              <span v-if="narrow && moreRight" class="more" aria-hidden="true">
+                <ChevronRight :size="20" :stroke-width="1.75" />
+              </span>
+              <div ref="wrapRef" class="board-wrap" tabindex="0" role="region" :aria-label="t('page.region')" :style="zoomStyle">
                 <SignalBoard
                   ref="boardRef"
                   :board="board"
@@ -597,6 +617,69 @@ main {
   min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--sv-line);
+}
+
+/* A phone: the board scrolls sideways inside its frame. A finger there scrolls, two fingers zoom */
+.canvas.is-narrow .board-wrap {
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+
+.zoom {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  background: var(--color-surface-raised, #20201d);
+  border: 1px solid var(--sv-line-2);
+}
+
+.zoom-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sv-ink);
+  cursor: pointer;
+}
+
+.zoom-btn:disabled {
+  color: var(--sv-ink-3);
+  cursor: default;
+}
+
+.zoom-btn:focus-visible {
+  outline: 2px solid var(--sv-signal);
+  outline-offset: -2px;
+}
+
+.zoom-level {
+  min-width: 3.25rem;
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sv-ink-2);
+}
+
+/* The right edge fades out and points on while more of the board lies that way */
+.more {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  z-index: 1;
+  display: grid;
+  place-items: center end;
+  width: 3rem;
+  padding-right: 2px;
+  background: linear-gradient(to left, var(--sv-board) 25%, transparent);
+  color: var(--sv-ink-2);
+  pointer-events: none;
 }
 
 .board-wrap:focus-visible {

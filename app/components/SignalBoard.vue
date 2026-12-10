@@ -675,10 +675,12 @@ watch(() => props.selected, (id) => {
 <style scoped>
 .board {
   display: block;
-  width: 100%;
+  /* The page sets these two on a phone, where the board zooms; elsewhere it fills the frame */
+  width: var(--board-w, 100%);
   height: auto;
-  min-width: 1100px;
+  min-width: var(--board-min, 1100px);
   font-family: 'Staatliches', sans-serif;
+  /* A finger on the board scrolls it, but the browser does not zoom the page; the frame zooms the board instead */
   touch-action: pan-x pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -770,6 +772,12 @@ watch(() => props.selected, (id) => {
 .unit {
   cursor: grab;
   outline: none;
+}
+
+/* A finger moves a unit once it is chosen, or lays a cable with the cable tool. On other units it scrolls */
+.unit.is-selected,
+.board.is-cable .unit {
+  touch-action: none;
 }
 
 .unit:active {

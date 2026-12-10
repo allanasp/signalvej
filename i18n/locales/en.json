@@ -228,6 +228,10 @@
     "dropOnUnit": "Drop the cable on the unit it should go into.",
     "dropOutside": "Drop the unit inside the board.",
     "removed": "{name} has been removed from the board.",
-    "cableMode": "The cable tool is on. Drag from one unit to another to lay a cable."
+    "cableMode": "The cable tool is on. Drag from one unit to another to lay a cable.",
+    "zoom": "Board zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "phoneHint": "The board goes on to the right. Swipe sideways, or pinch with two fingers to zoom. Tap a unit to choose it, then drag it."
   }
 }
