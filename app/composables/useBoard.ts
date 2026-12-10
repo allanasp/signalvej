@@ -63,8 +63,11 @@ export function useBoard() {
     return edge
   }
 
-  /* Adds a unit. "into" puts it in series on a cable, "copyFrom" takes a parallel copy from a unit */
-  function add(type: string, place: { into?: string, copyFrom?: string }): BoardNode | null {
+  /*
+   * Adds a unit. "into" puts it in series on a cable, "copyFrom" takes a parallel copy from a unit.
+   * "at" is where it was dropped, in board units: the unit is centred there
+   */
+  function add(type: string, place: { into?: string, copyFrom?: string, at?: { x: number, y: number }, near?: { x: number, y: number } }): BoardNode | null {
     const item = catalogItem(type)
     if (!item) return null
     let tx = 1300
@@ -85,7 +88,13 @@ export function useBoard() {
       tx = src.x + src.w + 120
       ty = src.y + src.h + 80
     }
-    const spot = freeSpot(board.value, item.w, item.h, tx, ty)
+    else if (place.near) {
+      tx = place.near.x
+      ty = place.near.y
+    }
+    const spot = place.at
+      ? { x: Math.max(0, Math.round((place.at.x - item.w / 2) / 10) * 10), y: Math.max(0, Math.round((place.at.y - item.h / 2) / 10) * 10) }
+      : freeSpot(board.value, item.w, item.h, tx, ty)
     const node = nodeFromCatalog(item, newId(type, board.value), spot.x, spot.y)
     node.groups = groups
     board.value.nodes.push(node)

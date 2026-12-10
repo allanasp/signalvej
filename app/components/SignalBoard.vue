@@ -8,6 +8,9 @@ import type { Flow, Leg } from '~/data/engine'
 import { atHome, boardHeight, edgePath, insOf, outsOf, usesHandPath } from '~/data/engine'
 import { BAY, presetById } from '~/data/presets'
 import { VIEW, gainState } from '~/data/rig'
+import { iconFor } from '~/data/icons'
+
+export type BoardTool = 'select' | 'cable'
 
 const props = defineProps<{
   board: Board
@@ -17,11 +20,15 @@ const props = defineProps<{
   playing: boolean
   selected: string | null
   reduced: boolean
+  tool: BoardTool
 }>()
 
 const emit = defineEmits<{
   select: [id: string]
   move: [id: string, x: number, y: number]
+  connect: [from: string, to: string, fromPort: string]
+  remove: [id: string]
+  hint: [key: string]
 }>()
 
 const { t } = useI18n()
@@ -125,7 +132,13 @@ function screws(n: BoardNode) {
 }
 
 function showPorts(n: BoardNode): boolean {
-  return !!n.added || !atHome(n)
+  return props.tool === 'cable' || !!n.added || !atHome(n)
+}
+
+/* Wide units carry their icon at the top, next to the LED. Narrow ones in the bottom corner */
+function iconAt(n: BoardNode): { x: number, y: number } {
+  /* A fader draws its slot in the bottom half, so its icon goes up top as well */
+  return n.w >= 160 || n.role === 'fader' ? { x: n.w - 46, y: 9 } : { x: n.w - 26, y: n.h - 24 }
 }
 
 /* ---------- Dragging and keys ---------- */
@@ -140,14 +153,54 @@ function toBoard(e: PointerEvent): { x: number, y: number } {
   return { x: p.x, y: p.y }
 }
 
+/* ---------- Laying a cable with the cable tool ---------- */
+
+let link: { from: string, port: string, pointer: number } | null = null
+const linkLine = ref<{ x1: number, y1: number, x2: number, y2: number } | null>(null)
+
+function startLink(e: PointerEvent, n: BoardNode) {
+  const outs = outsOf(n)
+  if (!outs.length) {
+    emit('hint', 'noOut')
+    return
+  }
+  const p = toBoard(e)
+  /* The output nearest to where the cable was grabbed, so a patchbay can use either of its two */
+  const port = outs.reduce((a, b) => (Math.hypot(n.x + b.x - p.x, n.y + b.y - p.y) < Math.hypot(n.x + a.x - p.x, n.y + a.y - p.y) ? b : a))
+  link = { from: n.id, port: port.id, pointer: e.pointerId }
+  linkLine.value = { x1: n.x + port.x, y1: n.y + port.y, x2: p.x, y2: p.y }
+  svg.value?.setPointerCapture?.(e.pointerId)
+}
+
+function endLink(e: PointerEvent) {
+  if (!link) return
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<SVGGElement>('[data-unit]')
+  const to = el?.dataset.unit
+  if (to && to !== link.from) emit('connect', link.from, to, link.port)
+  else if (linkLine.value && Math.hypot(linkLine.value.x2 - linkLine.value.x1, linkLine.value.y2 - linkLine.value.y1) > 20) emit('hint', 'dropOnUnit')
+  link = null
+  linkLine.value = null
+  suppressClick = true
+}
+
 function onDown(e: PointerEvent, n: BoardNode) {
   if (e.button !== 0) return
+  if (props.tool === 'cable') {
+    e.preventDefault()
+    startLink(e, n)
+    return
+  }
   const p = toBoard(e)
   drag = { id: n.id, ox: n.x, oy: n.y, sx: p.x, sy: p.y, moved: false, pointer: e.pointerId }
   suppressClick = false
 }
 
 function onMove(e: PointerEvent) {
+  if (link && linkLine.value && e.pointerId === link.pointer) {
+    const p = toBoard(e)
+    linkLine.value = { ...linkLine.value, x2: p.x, y2: p.y }
+    return
+  }
   if (!drag || e.pointerId !== drag.pointer) return
   const p = toBoard(e)
   const dx = p.x - drag.sx
@@ -160,7 +213,11 @@ function onMove(e: PointerEvent) {
   emit('move', drag.id, drag.ox + dx, drag.oy + dy)
 }
 
-function onUp() {
+function onUp(e: PointerEvent) {
+  if (link) {
+    endLink(e)
+    return
+  }
   if (drag?.moved) suppressClick = true
   drag = null
 }
@@ -177,6 +234,11 @@ function onKey(e: KeyboardEvent, n: BoardNode) {
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
     emit('select', n.id)
+    return
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault()
+    emit('remove', n.id)
     return
   }
   const step = e.shiftKey ? 50 : 10
@@ -367,6 +429,38 @@ function greet(ids: string[]) {
   if (cords?.length) gsap.from(cords, { drawSVG: '0% 0%', duration: 0.6, ease: 'power2.inOut', clearProps: 'all' })
 }
 
+/* ---------- For the toolbar: where a drop lands, and on which cable ---------- */
+
+function pointAt(clientX: number, clientY: number): { x: number, y: number } | null {
+  const el = svg.value
+  const m = el?.getScreenCTM()
+  if (!el || !m) return null
+  const r = el.getBoundingClientRect()
+  if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return null
+  const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse())
+  return { x: p.x, y: p.y }
+}
+
+/* The cable within a few units of a point, if any. Paths are sampled, so it works for curves too */
+function edgeAt(x: number, y: number): string | null {
+  const el = measure.value
+  if (!el) return null
+  let best: { id: string, d: number } | null = null
+  for (const e of edges.value) {
+    if (!e.path) continue
+    el.setAttribute('d', e.path)
+    const len = el.getTotalLength()
+    for (let s = 0; s <= len; s += 6) {
+      const p = el.getPointAtLength(s)
+      const d = Math.hypot(p.x - x, p.y - y)
+      if (d < 18 && (!best || d < best.d)) best = { id: e.id, d }
+    }
+  }
+  return best?.id ?? null
+}
+
+defineExpose({ pointAt, edgeAt })
+
 let ctx: gsap.Context | null = null
 
 onMounted(() => {
@@ -424,7 +518,7 @@ watch(() => props.selected, (id) => {
 <template>
   <svg
     ref="svg"
-    class="board"
+    :class="['board', { 'is-cable': tool === 'cable' }]"
     :viewBox="`0 0 ${VIEW.w} ${height}`"
     role="group"
     :aria-label="t('board.aria')"
@@ -433,9 +527,6 @@ watch(() => props.selected, (id) => {
     @pointercancel="onUp"
   >
     <defs>
-      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-        <circle cx="1" cy="1" r="1" fill="#1f1f1b" />
-      </pattern>
       <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#2a2a25" />
         <stop offset="0.5" stop-color="#20201d" />
@@ -450,8 +541,8 @@ watch(() => props.selected, (id) => {
       </filter>
     </defs>
 
-    <rect :width="VIEW.w" :height="height" fill="var(--sv-board)" />
-    <rect :width="VIEW.w" :height="height" fill="url(#grid)" />
+    <!-- The canvas and its dots are drawn by the frame around the board, so they run on under the toolbar -->
+    <rect :width="VIEW.w" :height="height" fill="transparent" />
     <path ref="measure" d="M0,0" fill="none" stroke="none" />
 
     <!-- Bands from the preset -->
@@ -495,6 +586,7 @@ watch(() => props.selected, (id) => {
       }]"
       role="button"
       tabindex="0"
+      :data-unit="n.id"
       :aria-label="ariaLabel(n)"
       :aria-pressed="selected === n.id"
       @pointerdown="onDown($event, n)"
@@ -507,18 +599,13 @@ watch(() => props.selected, (id) => {
         <template v-if="n.look === 'rack'">
           <circle v-for="(s, i) in screws(n)" :key="i" class="screw" :cx="s[0]" :cy="s[1]" r="2.6" />
         </template>
-        <template v-if="n.type === 'mic'">
-          <rect class="mic-head" :x="n.w - 45" :y="n.h >= 100 ? 30 : 16" width="26" height="42" rx="13" />
-          <line class="mic-grille" :x1="n.w - 42" :x2="n.w - 22" :y1="n.h >= 100 ? 44 : 30" :y2="n.h >= 100 ? 44 : 30" />
-          <line class="mic-grille" :x1="n.w - 42" :x2="n.w - 22" :y1="n.h >= 100 ? 52 : 38" :y2="n.h >= 100 ? 52 : 38" />
-          <line v-if="n.h >= 100" class="mic-stand" :x1="n.w - 32" :x2="n.w - 32" y1="72" y2="96" />
-        </template>
         <circle :ref="el => setLed(n.id, el)" class="led" :cx="n.w - 14" cy="17" r="4" />
       </g>
       <g data-text>
         <text class="u-name" x="12" y="26">{{ n.short }}</text>
         <text class="u-level" x="12" :y="n.h - 21">{{ levelLine(n) }}</text>
         <text class="u-status" x="12" :y="n.h - 7">{{ statusText(n) }}</text>
+        <component :is="iconFor(n.type)" class="u-icon" :x="iconAt(n).x" :y="iconAt(n).y" :size="16" :stroke-width="1.75" aria-hidden="true" />
       </g>
 
       <!-- Fader slot and cap -->
@@ -576,6 +663,12 @@ watch(() => props.selected, (id) => {
     </g>
 
     <g ref="pulseLayer" aria-hidden="true" filter="url(#glow)" />
+
+    <!-- The cable being laid with the cable tool -->
+    <g v-if="linkLine" class="link" aria-hidden="true">
+      <line :x1="linkLine.x1" :y1="linkLine.y1" :x2="linkLine.x2" :y2="linkLine.y2" />
+      <circle :cx="linkLine.x2" :cy="linkLine.y2" r="5" />
+    </g>
   </svg>
 </template>
 
@@ -587,6 +680,8 @@ watch(() => props.selected, (id) => {
   min-width: 1100px;
   font-family: 'Staatliches', sans-serif;
   touch-action: pan-x pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .band {
@@ -733,15 +828,37 @@ watch(() => props.selected, (id) => {
   stroke: #4a4a42;
 }
 
-.mic-head {
-  fill: #2a2a25;
-  stroke: var(--sv-ink-3);
+.u-icon {
+  color: var(--sv-ink-3);
+  pointer-events: none;
 }
 
-.mic-grille,
-.mic-stand {
-  stroke: var(--sv-ink-3);
-  stroke-width: 2;
+.unit.is-live .u-icon {
+  color: var(--sv-ink-2);
+}
+
+.board.is-cable .unit {
+  cursor: crosshair;
+}
+
+.board.is-cable .port--out {
+  fill: var(--sv-patch);
+  stroke: var(--sv-patch);
+}
+
+.link {
+  pointer-events: none;
+}
+
+.link line {
+  stroke: var(--sv-patch);
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+}
+
+.link circle {
+  fill: var(--sv-patch);
 }
 
 .led {

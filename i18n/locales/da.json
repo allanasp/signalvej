@@ -4,7 +4,14 @@
     "description": "Interaktiv tavle om signalveje i lydstudiet: følg signalet fra mikrofon gennem stageboks, patchbay, preamp og kanalstrip til højttalere. Med niveauer, insert og aux sends, fejlsøgning og elektrisk teori.",
     "ogAlt": "Signalvej: en tavle med mikrofon, patchbay, preamp, kanalstrip og højttalere forbundet med kabler",
     "learningName": "Signalvej",
-    "about": ["Signalvej", "Lydteknik", "Patchbay", "Gain-staging", "Decibel", "Impedans"]
+    "about": [
+      "Signalvej",
+      "Lydteknik",
+      "Patchbay",
+      "Gain-staging",
+      "Decibel",
+      "Impedans"
+    ]
   },
   "page": {
     "skip": "Gå til signalvejen",
@@ -18,7 +25,11 @@
     "stop": "Stop signal",
     "signal": "Signal",
     "view": "Vis",
-    "views": { "all": "Hele vejen", "insert": "Kun insert", "send": "Kun send og return" },
+    "views": {
+      "all": "Hele vejen",
+      "insert": "Kun insert",
+      "send": "Kun send og return"
+    },
     "patchbay": "Patchbay",
     "cable": "Patchkabel fra stageboks 1 til preamp 2",
     "normalling": "Normalling",
@@ -84,11 +95,39 @@
       "gain": "GAIN {state}",
       "passive": "PASSIV"
     },
-    "gain": { "lav": "LAV", "sund": "SUND", "klip": "KLIP" },
-    "short": { "mic": "MIC", "inst": "INSTR", "line": "LINE", "speaker": "HØJTT", "sound": "LYD" },
-    "tag": { "MIC": "MIC", "LINE": "LINE", "SEND": "SEND", "RETUR": "RETUR", "PRE": "PRE", "POST": "POST", "WET": "WET" },
-    "bay": { "half": "HALF-NORMALLED", "full": "FULDT NORMALLED", "broken": "BRUDT" },
-    "state": { "silent": "tavs", "muted": "muted", "off": "slukket", "level": "forkert niveau", "live": "har signal" },
+    "gain": {
+      "lav": "LAV",
+      "sund": "SUND",
+      "klip": "KLIP"
+    },
+    "short": {
+      "mic": "MIC",
+      "inst": "INSTR",
+      "line": "LINE",
+      "speaker": "HØJTT",
+      "sound": "LYD"
+    },
+    "tag": {
+      "MIC": "MIC",
+      "LINE": "LINE",
+      "SEND": "SEND",
+      "RETUR": "RETUR",
+      "PRE": "PRE",
+      "POST": "POST",
+      "WET": "WET"
+    },
+    "bay": {
+      "half": "HALF-NORMALLED",
+      "full": "FULDT NORMALLED",
+      "broken": "BRUDT"
+    },
+    "state": {
+      "silent": "tavs",
+      "muted": "muted",
+      "off": "slukket",
+      "level": "forkert niveau",
+      "live": "har signal"
+    },
     "in": "ind: {level}",
     "out": "ud: {level}",
     "unitAria": "{name}, {state}. {levels}. Vis forklaring. Piletaster flytter enheden."
@@ -133,7 +172,10 @@
     "exists": "Det kabel findes allerede.",
     "removeNode": "Fjern {name} fra tavlen",
     "removed": "{name} er fjernet.",
-    "port": { "out1": "til preamp 1", "out2": "til preamp 2" }
+    "port": {
+      "out1": "til preamp 1",
+      "out2": "til preamp 2"
+    }
   },
   "add": {
     "legend": "Tilføj enhed",
@@ -169,5 +211,23 @@
     "inst": "Instrumentniveau har høj udgangsimpedans. Brug en DI-boks eller en Hi-Z-indgang.",
     "want-inst": "{got} ind i en enhed, der er bygget til instrument- og line-niveau.",
     "other": "{got} passer ikke til en indgang, der er bygget til {want}."
+  },
+  "canvas": {
+    "toolbar": "Værktøjer til tavlen",
+    "select": "Vælg og flyt",
+    "cable": "Læg kabel: træk fra en enhed til en anden",
+    "presets": "Opstillinger",
+    "remove": "Fjern den valgte enhed",
+    "dragHint": "Træk en enhed ind på tavlen, eller klik for at sætte den ind. Slip den på et kabel, så sidder den i serie.",
+    "savedHint": "Tavlen gemmes i din browser. En ny opstilling erstatter den.",
+    "added": "{name} er sat på tavlen.",
+    "inserted": "{name} sidder nu i serie på kablet.",
+    "connected": "Kabel lagt fra {from} til {to}.",
+    "notConnected": "Det kabel kan ikke lægges. Det findes måske allerede, eller {to} har ingen indgang.",
+    "noOut": "Den enhed har ingen udgang. Træk kablet fra en enhed, der sender signal videre.",
+    "dropOnUnit": "Slip kablet på den enhed, det skal ind i.",
+    "dropOutside": "Slip enheden inde på tavlen.",
+    "removed": "{name} er fjernet fra tavlen.",
+    "cableMode": "Kabelværktøjet er valgt. Træk fra en enhed til en anden for at lægge et kabel."
   }
 }
