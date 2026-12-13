@@ -58,9 +58,9 @@
           "line": "Passer. Begge ender taler line-niveau."
         },
         "speaker": {
-          "mic": "Aldrig. Højttalerniveau kan ødelægge indgangen.",
-          "hiz": "Aldrig. Højttalerniveau kan ødelægge indgangen.",
-          "line": "Aldrig. Højttalerniveau kan ødelægge indgangen."
+          "mic": "Aldrig. En højttalerudgang giver langt mere spænding, end indgangen er bygget til, og kan skade den.",
+          "hiz": "Aldrig. En højttalerudgang giver langt mere spænding, end indgangen er bygget til, og kan skade den.",
+          "line": "Aldrig. En højttalerudgang giver langt mere spænding, end indgangen er bygget til, og kan skade den."
         }
       }
     },
@@ -226,7 +226,7 @@
       "p1": "På en digital pult bliver signalet til tal lige efter den analoge preamp. Det sker i {ad}. Ved de fysiske udgange bliver det til spænding igen i {da}.",
       "adTerm": "A/D-konverteren",
       "daTerm": "D/A-konverteren",
-      "p2": "Digitalt er 0 dBFS loftet. Der findes ingen værdier over. Et signal, der skulle være højere, bliver skåret af, og det lyder grimt med det samme. Derfor holder man god afstand. En almindelig tommelfingerregel er at ligge omkring −18 dBFS i gennemsnit.",
+      "p2": "Digitalt er 0 dBFS loftet. Der findes ingen værdier over. Et signal, der skulle være højere, bliver skåret af, og det lyder grimt med det samme. Derfor holder man god afstand. Mange studier og tv-stationer lægger deres referenceniveau 18 dB under loftet, ved −18 dBFS (EBU R68).",
       "p3": "Konvertering og digital behandling tager lidt tid. Den forsinkelse kaldes {term}, og den kan mærkes i en musikers medhør.",
       "latencyTerm": "latency",
       "caption": "Øvelse: analog eller digital kæde",

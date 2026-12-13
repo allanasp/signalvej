@@ -233,5 +233,38 @@
     "zoomIn": "Zoom ind",
     "zoomOut": "Zoom ud",
     "phoneHint": "Tavlen fortsætter til højre. Stryg til siden, eller knib med to fingre for at zoome. Tryk på en enhed for at vælge den, og træk den så."
+  },
+  "sources": {
+    "title": "Kilder",
+    "paywall": "Betalingsmur",
+    "backs": {
+      "ladder": "Bag niveaustigen: mic er få millivolt, line omkring en volt, højttaler mere endnu.",
+      "lineVolts": "Bag +4 dBu ≈ 1,23 V og −10 dBV ≈ 0,32 V.",
+      "hiz": "Bag at en passiv guitar vil have omkring 1 MΩ, og at mic- og line-indgange ligger langt lavere.",
+      "di": "Bag at en DI-boks giver instrumentet den rette belastning og fører det til en mic-indgang.",
+      "refs": "Bag referencerne for dBu (0,775 V), dBV (1 V) og dBFS.",
+      "ratios": "Bag +6 dB ≈ dobbelt spænding og +20 dB = ti gange. +10 dB som dobbelt så højt er en tommelfingerregel.",
+      "headroom": "Bag headroom og gain-struktur.",
+      "dbfs": "Standarden, der definerer 0 dBFS.",
+      "pins": "Bag XLR-benene: 1 skærm, 2 hot, 3 cold. Også i IEC 60268-12.",
+      "cmr": "Bag common-mode rejection og at ubalancerede kabler er mere sårbare.",
+      "lift": "Bag at en DI gør signalet balanceret, og at ground lift kan fjerne brum fra en jordsløjfe.",
+      "phantom": "Bag at 48 V ligger ens på ben 2 og 3 i forhold til ben 1.",
+      "phantomStd": "Standarden for fantomføde (P48).",
+      "ohm": "Bag at impedans er modstand mod vekselstrøm, og at indgangen helst er mindst ti gange udgangen.",
+      "bridging": "Bag bridging og spændingsdeleren.",
+      "lowHigh": "Bag at moderne udstyr har lav udgang og høj indgang i stedet for tilpasning.",
+      "pickup": "Bag at en passiv guitar mister niveau og diskant ved for lav belastning.",
+      "insertAux": "Bag at insertet sidder i serie, og at aux sends er pre-fader til medhør og post-fader til effekter.",
+      "parallel": "Bag parallel kompression som en ekstra vej, der blandes med originalen.",
+      "dca": "Bag at en subgruppe samler lyd på en bus, mens en VCA eller DCA kun styrer faderne.",
+      "phase": "Bag forskellen på polaritet og fase, og kamfilter fra to mikrofoner i forskellig afstand.",
+      "snare": "Bag at mikrofonen under lilletrommen skal vendes i polaritet.",
+      "speed": "Bag 343 m/s ved 20 °C. 1 m ≈ 2,9 ms er regnet ud fra det.",
+      "ceiling": "Bag at 0 dBFS er loftet, og at der klippes hårdt over det.",
+      "r68": "Bag referenceniveauet 18 dB under 0 dBFS (EBU R68). SMPTE bruger 20 dB.",
+      "latency": "Bag at konvertering og behandling giver forsinkelse, og hvornår den kan mærkes."
+    },
+    "newTab": "åbner i en ny fane"
   }
 }

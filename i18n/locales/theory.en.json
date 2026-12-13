@@ -58,9 +58,9 @@
           "line": "Matches. Both ends speak line level."
         },
         "speaker": {
-          "mic": "Never. Speaker level can damage the input.",
-          "hiz": "Never. Speaker level can damage the input.",
-          "line": "Never. Speaker level can damage the input."
+          "mic": "Never. A speaker output gives far more voltage than the input is built for, and can harm it.",
+          "hiz": "Never. A speaker output gives far more voltage than the input is built for, and can harm it.",
+          "line": "Never. A speaker output gives far more voltage than the input is built for, and can harm it."
         }
       }
     },
@@ -226,7 +226,7 @@
       "p1": "On a digital desk, the signal becomes numbers right after the analogue preamp. That happens in the {ad}. At the physical outputs it becomes voltage again in the {da}.",
       "adTerm": "A/D converter",
       "daTerm": "D/A converter",
-      "p2": "In the digital domain, 0 dBFS is the ceiling. There are no values above it. A signal that should have been higher is cut off, and it sounds ugly straight away. That is why you keep a good margin. A common rule of thumb is to average around −18 dBFS.",
+      "p2": "In the digital domain, 0 dBFS is the ceiling. There are no values above it. A signal that should have been higher is cut off, and it sounds ugly straight away. That is why you keep a good margin. Many studios and broadcasters set their reference level 18 dB below the ceiling, at −18 dBFS (EBU R68).",
       "p3": "Conversion and digital processing take a little time. That delay is called {term}, and a musician can notice it in their foldback.",
       "latencyTerm": "latency",
       "caption": "Exercise: analogue or digital chain",
