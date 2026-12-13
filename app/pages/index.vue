@@ -388,13 +388,13 @@ useSeoMeta({
         <h2 id="teori-title" class="h2">{{ t('page.theoryTitle') }}</h2>
         <ClientOnly>
           <GTTabs v-model="theoryTab" :tabs="THEORY_TABS" :aria-label="t('page.theoryTabs')">
-            <GTTabPanel id="niveauer"><TheoryLevels /></GTTabPanel>
-            <GTTabPanel id="decibel"><TheoryDecibel /></GTTabPanel>
-            <GTTabPanel id="balanceret"><TheoryBalanced /></GTTabPanel>
-            <GTTabPanel id="impedans"><TheoryImpedance /></GTTabPanel>
-            <GTTabPanel id="serie"><TheorySeries /></GTTabPanel>
-            <GTTabPanel id="fase"><TheoryPhase /></GTTabPanel>
-            <GTTabPanel id="digital"><TheoryDigital /></GTTabPanel>
+            <GTTabPanel id="niveauer"><TheoryLevels /><TheorySources topic="niveauer" /></GTTabPanel>
+            <GTTabPanel id="decibel"><TheoryDecibel /><TheorySources topic="decibel" /></GTTabPanel>
+            <GTTabPanel id="balanceret"><TheoryBalanced /><TheorySources topic="balanceret" /></GTTabPanel>
+            <GTTabPanel id="impedans"><TheoryImpedance /><TheorySources topic="impedans" /></GTTabPanel>
+            <GTTabPanel id="serie"><TheorySeries /><TheorySources topic="serie" /></GTTabPanel>
+            <GTTabPanel id="fase"><TheoryPhase /><TheorySources topic="fase" /></GTTabPanel>
+            <GTTabPanel id="digital"><TheoryDigital /><TheorySources topic="digital" /></GTTabPanel>
           </GTTabs>
           <template #fallback>
             <ul class="topics">

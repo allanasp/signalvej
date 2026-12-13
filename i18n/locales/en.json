@@ -233,5 +233,38 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "phoneHint": "The board goes on to the right. Swipe sideways, or pinch with two fingers to zoom. Tap a unit to choose it, then drag it."
+  },
+  "sources": {
+    "title": "Sources",
+    "paywall": "Paywall",
+    "backs": {
+      "ladder": "Backs the level ladder: mic is a few millivolts, line about a volt, speaker more still.",
+      "lineVolts": "Backs +4 dBu ≈ 1.23 V and −10 dBV ≈ 0.32 V.",
+      "hiz": "Backs that a passive guitar wants about 1 MΩ, and that mic and line inputs are far lower.",
+      "di": "Backs that a DI box gives the instrument the right load and feeds it to a mic input.",
+      "refs": "Backs the references for dBu (0.775 V), dBV (1 V) and dBFS.",
+      "ratios": "Backs +6 dB ≈ double voltage and +20 dB = ten times. +10 dB as twice as loud is a rule of thumb.",
+      "headroom": "Backs headroom and gain structure.",
+      "dbfs": "The standard that defines 0 dBFS.",
+      "pins": "Backs the XLR pins: 1 shield, 2 hot, 3 cold. Also in IEC 60268-12.",
+      "cmr": "Backs common-mode rejection and that unbalanced cables are more exposed.",
+      "lift": "Backs that a DI balances the signal, and that ground lift can remove hum from a ground loop.",
+      "phantom": "Backs that 48 V sits equally on pins 2 and 3 relative to pin 1.",
+      "phantomStd": "The standard for phantom power (P48).",
+      "ohm": "Backs that impedance is resistance to AC, and that the input should be at least ten times the output.",
+      "bridging": "Backs bridging and the voltage divider.",
+      "lowHigh": "Backs that modern gear has a low output and a high input rather than matching.",
+      "pickup": "Backs that a passive guitar loses level and treble into too low a load.",
+      "insertAux": "Backs that the insert is in series, and that aux sends are pre-fader for monitors and post-fader for effects.",
+      "parallel": "Backs parallel compression as an extra path mixed with the original.",
+      "dca": "Backs that a subgroup sums audio on a bus, while a VCA or DCA only controls the faders.",
+      "phase": "Backs the difference between polarity and phase, and comb filtering from two mics at different distances.",
+      "snare": "Backs that the mic under the snare should be polarity inverted.",
+      "speed": "Backs 343 m/s at 20 °C. 1 m ≈ 2.9 ms is worked out from it.",
+      "ceiling": "Backs that 0 dBFS is the ceiling, with hard clipping above it.",
+      "r68": "Backs the reference level 18 dB below 0 dBFS (EBU R68). SMPTE uses 20 dB.",
+      "latency": "Backs that conversion and processing add delay, and when it can be heard."
+    },
+    "newTab": "opens in a new tab"
   }
 }
